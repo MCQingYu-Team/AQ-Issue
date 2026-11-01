@@ -1,10 +1,10 @@
 # AQIssue
 
-在游戏里输入 `/iusse`，弹出**原版对话框**，选好分类、填好标题和内容，点「提交」——
+在游戏里输入 `/issue`，弹出**原版对话框**，选好分类、填好标题和内容，点「提交」——
 一条反馈同时送达 **GitHub Issue、Discord 频道、QQ 群**。
 
 ```
-/iusse
+/issue
  └─ ① 选分类          ┌ 每类一个按钮，鼠标悬停显示说明
      │ Bug 反馈  功能建议 │
      │ 举报投诉  其它问题 │        取消
@@ -43,7 +43,7 @@ QQ：164907681
 ——————
 在主城放方块的时候会卡一下，大概持续两秒
 
-https://github.com/MCQingYu-Team/AQ-Iusse/issues/12
+https://github.com/MCQingYu-Team/AQ-Issue/issues/12
 ```
 
 `@164907681` 在 QQ 里会渲染成蓝色的 `@昵称`，实际拼的是 `[CQ:at,qq=164907681]`。
@@ -82,13 +82,13 @@ https://github.com/MCQingYu-Team/AQ-Iusse/issues/12
 | 玩家零门槛 | 玩家不需要任何账号，服务器统一持有一个凭据 |
 | 来源可追溯 | 各渠道的消息都会带上玩家名、UUID、分类、服务端版本与提交时间 |
 | 反馈闭环 | Issue 被关闭或有人评论时通知提交者：在线发游戏内消息，离线经 EasyBot 查 QQ 私信；长时间未处理会自动提醒管理员 |
-| 玩家可追进度 | `/iusse mine` 看自己提过的反馈，`/iusse reply <编号> <内容>` 直接往 Issue 里补说明，不用重新提一条 |
+| 玩家可追进度 | `/issue mine` 看自己提过的反馈，`/issue reply <编号> <内容>` 直接往 Issue 里补说明，不用重新提一条 |
 | 重复检测 | 提交前先在未关闭的反馈里找相似的，命中时弹确认框，同一个问题不会被提十遍 |
 | 隐私打码 | 自动给正文里的 IP / 手机号 / 邮箱打码（可按分类单独关闭，举报内容默认不打码）；QQ 号**不打码**，因为插件本就会显示提交者的 QQ |
 | 失败重发 | 全部渠道都投递失败时存盘，之后自动重试；补发成功会通知玩家，屡次失败也会告诉他 |
-| 游戏内管理 | `/iusse list` / `close` / `priority` / `stats` 让管理员不用切到浏览器就能处理反馈 |
+| 游戏内管理 | `/issue list` / `close` / `priority` / `stats` 让管理员不用切到浏览器就能处理反馈 |
 | 优先级 | 用 GitHub 标签实现（`priority: high` 等），玩家提交时可选、管理员事后可改，Issue 列表页能按标签筛选 |
-| 一键自检 | `/iusse test` 一次看清 PAT、仓库、标签、各渠道、EasyBot 与重发队列的状态 |
+| 一键自检 | `/issue test` 一次看清 PAT、仓库、标签、各渠道、EasyBot 与重发队列的状态 |
 | 额度自保护 | GitHub API 剩余额度偏低时自动降低轮询频率，把额度留给玩家提交 |
 | 单语言文件 | 所有面向玩家的文案都在 `lang.yml`，改文案不用碰代码和 `config.yml` |
 | 零第三方依赖 | HTTP 用 `HttpURLConnection`、JSON 自写、WebSocket 服务端自写，无任何外部依赖 |
@@ -108,14 +108,14 @@ Dialog 相关类的签名，**两者完全一致**，因此没有版本分支代
 > [!NOTE]
 > 对话框是 Minecraft 1.21.6 才加入的客户端功能。如果玩家通过 Geyser（基岩版）或
 > ViaVersion 转发上来的低版本客户端进服，对话框不会渲染 —— 这类玩家可以用
-> `/iusse submit` 一行式提交，它不依赖客户端界面。
+> `/issue submit` 一行式提交，它不依赖客户端界面。
 
 ## 安装
 
-1. 从 [Releases](https://github.com/MCQingYu-Team/AQ-Iusse/releases) 下载 `aq-issue-*.jar`，或自行构建。
+1. 从 [Releases](https://github.com/MCQingYu-Team/AQ-Issue/releases) 下载 `aq-issue-*.jar`，或自行构建。
 2. 放进服务端 `plugins/` 目录，**完整重启服务端**（热重载不会注册新插件的命令）。
 3. 按下面的说明配置 `plugins/AQIssue/config.yml`。
-4. 执行 `/iusse reload`，再用 `/iusse status` 验证三个渠道。
+4. 执行 `/issue reload`，再用 `/issue status` 验证三个渠道。
 
 ## 配置 GitHub PAT
 
@@ -232,7 +232,7 @@ channels:
 
 ```
 [AQIssue] 你提交的反馈已被处理：服务器卡顿
-         https://github.com/MCQingYu-Team/QY-SERVER-IUSSE/issues/12
+         https://github.com/MCQingYu-Team/QY-SERVER-ISSUE/issues/12
 ```
 
 玩家不在线时，插件会按这个顺序尝试：
@@ -247,7 +247,7 @@ channels:
 [反馈已处理] #12 服务器卡顿
 分类：Bug 反馈
 提交者：xcbro
-https://github.com/MCQingYu-Team/QY-SERVER-IUSSE/issues/12
+https://github.com/MCQingYu-Team/QY-SERVER-ISSUE/issues/12
 ```
 
 不想在群里播报的话，把 `tracking.announce-on-close` 改成 `false`。
@@ -257,7 +257,7 @@ https://github.com/MCQingYu-Team/QY-SERVER-IUSSE/issues/12
 ```
 [AQIssue] [反馈超时] 以下反馈已提交超过 48 小时仍未处理：
  #12 服务器卡顿 (Bug 反馈) 已等待 52 小时
- 处理地址：https://github.com/MCQingYu-Team/QY-SERVER-IUSSE/issues/12
+ 处理地址：https://github.com/MCQingYu-Team/QY-SERVER-ISSUE/issues/12
 ```
 
 提醒按 `repeat-hours` 间隔重复，直到 Issue 被关闭。
@@ -295,7 +295,7 @@ language-file: "lang.yml"
 github:                      # 仓库信息与 Issue 模板
   api-base: "https://api.github.com"
   owner: "MCQingYu-Team"
-  repo: "AQ-Iusse"           # 可以指向任意仓库，例如专门用来收反馈的 QY-SERVER-IUSSE
+  repo: "AQ-Issue"           # 可以指向任意仓库，例如专门用来收反馈的 QY-SERVER-ISSUE
   labels: ["游戏内反馈"]       # 所有 Issue 都会带上的标签
   title-prefix: "[游戏内] "
   include-player-info: true
@@ -327,7 +327,7 @@ submit:
   min-title-length: 4
   max-title-length: 60
   max-body-length: 800
-  max-reply-length: 300      # /iusse reply 单条回复的长度上限
+  max-reply-length: 300      # /issue reply 单条回复的长度上限
 
   duplicate-check: true      # 提交前先找相似反馈，命中时弹确认框
   duplicate-threshold: 0.6   # 判定为疑似重复的相似度阈值（0.1 ~ 1.0）
@@ -410,7 +410,7 @@ categories:                  # 对话框里的「反馈分类」（建议 ≤ 8 
 
 > [!IMPORTANT]
 > `labels` 里的标签必须**已经在仓库里创建好**，否则 GitHub 会静默忽略（不报错也不自动建）。
-> 用 `/iusse test` 可以查出缺哪些。
+> 用 `/issue test` 可以查出缺哪些。
 
 ## 优先级（Priority）
 
@@ -431,7 +431,7 @@ GitHub 的 Issue 本身**没有内建的 Priority 字段**，所以这里的优�
   只有真正被插队的（`priority: high` / `urgent`）才会被标出来。
   GitHub 页面上没有标签本身也是一种信息：「这条还没被排过序」。
 - **优先级不写进 Issue 正文。** 因为管理员随时可以改优先级，写进正文的表格里
-  就会变成一条无法自动更新的陈年数据；标签才是唯一可信来源。`/iusse` 在游戏内
+  就会变成一条无法自动更新的陈年数据；标签才是唯一可信来源。`/issue` 在游戏内
   展示时会读本地记录（改优先级时会同步更新）。
 - **只有带标签的档位会在 QQ / Discord 消息里显示 `优先级：高`。** 提交「普通」时
   消息里不会多一行噪音。
@@ -440,14 +440,14 @@ GitHub 的 Issue 本身**没有内建的 Priority 字段**，所以这里的优�
 
 1. 走对话框 —— 第二步表单最下面有一个「优先级」单选；
 2. 走一行式指令 —— 在内容末尾加 `!级别`：
-   `/iusse submit bug 主城卡顿|放方块时卡一下 !high`。
+   `/issue submit bug 主城卡顿|放方块时卡一下 !high`。
 
 `!` 开头是为了不和正文里碰巧出现的级别名混淆，写错了就当成正文，不会报错。
 
 **管理员怎么改：**
 
 ```
-/iusse priority 12 high
+/issue priority 12 high
 ```
 
 编号支持 `#12` 写法，级别可以写 id（`high`）也可以写名字（`高`）。
@@ -459,7 +459,7 @@ GitHub 的 Issue 本身**没有内建的 Priority 字段**，所以这里的优�
 > 所以分类标签会原样保留。如果你手工用 API 改，也要注意这一点。
 
 > [!TIP]
-> 用 `/iusse test` 会一并检查 `priority: low` / `high` / `urgent` 是否已经在仓库里建好。
+> 用 `/issue test` 会一并检查 `priority: low` / `high` / `urgent` 是否已经在仓库里建好。
 > 没建的标签 GitHub 会静默忽略（不报错），表现就是「选了紧急但 Issue 上没标签」。
 
 ## Issue 长什么样
@@ -467,7 +467,7 @@ GitHub 的 Issue 本身**没有内建的 Priority 字段**，所以这里的优�
 `github.rich-body: true`（默认）时，一条反馈会变成这样：
 
 > [!NOTE]
-> 本条反馈由服务器内 `/iusse` 提交。**直接在本 Issue 下回复即可**，提交的玩家会收到通知。
+> 本条反馈由服务器内 `/issue` 提交。**直接在本 Issue 下回复即可**，提交的玩家会收到通知。
 
 **反馈信息**
 
@@ -489,7 +489,7 @@ GitHub 的 Issue 本身**没有内建的 Priority 字段**，所以这里的优�
 
 - 服务端：`Leaf 26.2.build.64-alpha`
 - 玩家 UUID：`7c9b1f42-...`
-- 来源：服务器内 `/iusse`
+- 来源：服务器内 `/issue`
 
 </details>
 
@@ -505,18 +505,18 @@ GitHub 的 Issue 本身**没有内建的 Priority 字段**，所以这里的优�
 
 ## 反馈管理与运维
 
-### 一键自检：`/iusse test`
+### 一键自检：`/issue test`
 
 排查投递问题时先用它，比 `status` 多三件事：把**未启用的渠道也列出来并说明原因**、
 检查配置里的标签在仓库里**是否真的存在**、报告 EasyBot 与重发队列状态。
 
 ```
 [AQIssue] AQIssue 自检结果：
- [正常] GitHub - PAT 有效｜仓库 MCQingYu-Team/QY-SERVER-IUSSE｜剩余额度 4987
+ [正常] GitHub - PAT 有效｜仓库 MCQingYu-Team/QY-SERVER-ISSUE｜剩余额度 4987
  [注意] 缺失标签 - 游戏内反馈、report（GitHub 会静默忽略未创建的标签）
  [注意] Discord - 未启用：配置中未启用
  [异常] QQ 群 - 未连接（正在重试 ws://p1.i9mr.com:44987/）
- [正常] EasyBot - 已加载，可用 /iusse qq <玩家> 查询绑定的 QQ
+ [正常] EasyBot - 已加载，可用 /issue qq <玩家> 查询绑定的 QQ
  [正常] 反馈跟踪 - 已记录 12 条｜待重发 0 条
 ```
 
@@ -524,32 +524,32 @@ GitHub 的 Issue 本身**没有内建的 Priority 字段**，所以这里的优�
 > 「标签不存在」是个很容易踩的坑 —— GitHub 对未知标签**不报错也不创建**，
 > 配了等于没配，只有自检才会告诉你。
 
-### 查询玩家绑定的 QQ：`/iusse qq <玩家>`
+### 查询玩家绑定的 QQ：`/issue qq <玩家>`
 
 排查 QQ 通知链路时最有用的一条指令，一次看清「EasyBot 在不在 → 玩家绑没绑 → OneBot 发得出去吗」：
 
 ```
-/iusse qq xcbro
+/issue qq xcbro
 [AQIssue] 玩家 xcbro 绑定的 QQ：164907681
 
-/iusse qq xcbro 这是一条测试消息
+/issue qq xcbro 这是一条测试消息
 [AQIssue] 测试私信已发送到 164907681，去 QQ 上看看收到没有。
 ```
 
 第二个参数是可选的：填了就会往那个 QQ 发一条私信，用来验证 OneBot 通路。
 输入玩家名时支持 Tab 补全（提示当前在线玩家）。
 
-### 在群里 @ 玩家：`/iusse at <玩家> [消息]`
+### 在群里 @ 玩家：`/issue at <玩家> [消息]`
 
 反馈投递到 QQ 群时会自动 @ 提交者（见上文「支持渠道」的群消息示例）。
 这条指令用来**单独验证 @ 链路** —— 它走的是和真实反馈完全一样的路径
 （同一个 EasyBot 查询、同一个渠道发送），只是内容换成一句测试消息：
 
 ```
-/iusse at xcbro
+/issue at xcbro
 [AQIssue] 已在 QQ 群里 @ 164907681，去群里看看收到没有。
 
-/iusse at xcbro 你自己来看看这条反馈
+/issue at xcbro 你自己来看看这条反馈
 ```
 
 群消息实际发出的是（@ 拼在「玩家」那一行，和真实反馈完全一致，所以能当预览用）：
@@ -568,12 +568,12 @@ GitHub 的 Issue 本身**没有内建的 Priority 字段**，所以这里的优�
 ### 在游戏里处理反馈
 
 ```
-/iusse list                    # 待处理的按等待时间排序，超时的标红加粗
-/iusse close 12 已在 v2.4.1 修复   # 理由会作为 Issue 评论发出，并通知提交者
-/iusse stats                   # 提交量 / 待处理 / 超时 / 平均处理时长 / 待重发
+/issue list                    # 待处理的按等待时间排序，超时的标红加粗
+/issue close 12 已在 v2.4.1 修复   # 理由会作为 Issue 评论发出，并通知提交者
+/issue stats                   # 提交量 / 待处理 / 超时 / 平均处理时长 / 待重发
 ```
 
-`/iusse stats` 完全基于本地的 `issues.json` 计算，**不消耗任何 API 额度**。
+`/issue stats` 完全基于本地的 `issues.json` 计算，**不消耗任何 API 额度**。
 
 ### 隐私打码
 
@@ -647,21 +647,21 @@ GitHub 未认证限额只有 60/小时，认证后是 5000/小时。跟踪轮询
 
 | 指令 | 说明 | 权限 |
 | --- | --- | --- |
-| `/iusse` | 打开反馈对话框 | `aqissue.use`（默认所有玩家） |
-| `/iusse submit <分类> <标题>\|<内容> [!级别]` | 一行式提交，任何客户端都能用；末尾 `!high` 可指定优先级 | `aqissue.use` |
-| `/iusse mine` | 查看自己提交过的反馈与处理进度 | `aqissue.use` |
-| `/iusse reply <编号> <内容>` | 往自己的反馈里补说明，直接变成 Issue 评论 | `aqissue.use` |
-| `/iusse url` | 显示仓库地址 | `aqissue.use` |
-| `/iusse list [open\|closed\|all]` | 列出反馈，等得最久的最先显示 | `aqissue.admin` |
-| `/iusse close <编号> [理由]` | 关闭 Issue（理由会作为评论发出）并通知提交者 | `aqissue.admin` |
-| `/iusse priority <编号> <级别>` | 改反馈优先级（换 GitHub 标签，分类标签会保留） | `aqissue.admin` |
-| `/iusse stats` | 提交量 / 待处理 / 超时 / 平均处理时长 / 待重发 | `aqissue.admin` |
-| `/iusse test` | 逐项自检 GitHub、标签、各渠道、EasyBot 与队列 | `aqissue.admin` |
-| `/iusse qq <玩家> [测试消息]` | 查玩家绑定的 QQ，可顺手发一条测试私信 | `aqissue.admin` |
-| `/iusse at <玩家> [消息]` | 在 QQ 群里 @ 该玩家（验证 @ 链路） | `aqissue.admin` |
-| `/iusse status` | 逐个检查已启用渠道 | `aqissue.admin` |
-| `/iusse reload` | 重载 `config.yml` 与 `lang.yml`，并重建渠道 | `aqissue.admin` |
-| `/iusse help` | 显示帮助 | `aqissue.use` |
+| `/issue` | 打开反馈对话框 | `aqissue.use`（默认所有玩家） |
+| `/issue submit <分类> <标题>\|<内容> [!级别]` | 一行式提交，任何客户端都能用；末尾 `!high` 可指定优先级 | `aqissue.use` |
+| `/issue mine` | 查看自己提交过的反馈与处理进度 | `aqissue.use` |
+| `/issue reply <编号> <内容>` | 往自己的反馈里补说明，直接变成 Issue 评论 | `aqissue.use` |
+| `/issue url` | 显示仓库地址 | `aqissue.use` |
+| `/issue list [open\|closed\|all]` | 列出反馈，等得最久的最先显示 | `aqissue.admin` |
+| `/issue close <编号> [理由]` | 关闭 Issue（理由会作为评论发出）并通知提交者 | `aqissue.admin` |
+| `/issue priority <编号> <级别>` | 改反馈优先级（换 GitHub 标签，分类标签会保留） | `aqissue.admin` |
+| `/issue stats` | 提交量 / 待处理 / 超时 / 平均处理时长 / 待重发 | `aqissue.admin` |
+| `/issue test` | 逐项自检 GitHub、标签、各渠道、EasyBot 与队列 | `aqissue.admin` |
+| `/issue qq <玩家> [测试消息]` | 查玩家绑定的 QQ，可顺手发一条测试私信 | `aqissue.admin` |
+| `/issue at <玩家> [消息]` | 在 QQ 群里 @ 该玩家（验证 @ 链路） | `aqissue.admin` |
+| `/issue status` | 逐个检查已启用渠道 | `aqissue.admin` |
+| `/issue reload` | 重载 `config.yml` 与 `lang.yml`，并重建渠道 | `aqissue.admin` |
+| `/issue help` | 显示帮助 | `aqissue.use` |
 
 别名：`/gitissue`、`/aqissue`。
 
@@ -670,7 +670,7 @@ GitHub 未认证限额只有 60/小时，认证后是 5000/小时。跟踪轮询
 > 方便管理员测试或代提反馈。改 `submit.bypass-permission` 可以换成别的权限节点，留空则所有人一视同仁。
 > 注意「标题 / 内容不能为空」这条对所有人都生效，不会豁免。
 
-`/iusse status` 输出示例：
+`/issue status` 输出示例：
 
 ```
 [AQIssue] 投递渠道状态：
@@ -697,9 +697,9 @@ mvn clean package
 ## 项目结构
 
 ```
-src/main/java/cn/aqcraft/iusse/
+src/main/java/cn/aqcraft/issue/
 ├─ AqIssuePlugin.java              插件主类：指令注册、投递编排、结果汇总
-├─ command/IssueCommand.java       /iusse 指令与 Tab 补全
+├─ command/IssueCommand.java       /issue 指令与 Tab 补全
 ├─ dialog/FeedbackDialog.java      原生对话框（提交 / 重复确认）
 ├─ channel/
 │   ├─ Channel.java                渠道接口
@@ -719,7 +719,7 @@ src/main/java/cn/aqcraft/iusse/
 ├─ tracking/
 │   ├─ IssueRecord.java            单条跟踪记录
 │   ├─ IssueTracker.java           Issue 状态轮询、回传玩家、超时提醒
-│   ├─ IssueStats.java             统计（/iusse stats）
+│   ├─ IssueStats.java             统计（/issue stats）
 │   ├─ QueuedFeedback.java         一条待重发的反馈
 │   └─ FeedbackQueue.java          投递失败重发队列
 ├─ integration/EasyBotBridge.java  反射查询玩家绑定的 QQ（无编译期依赖）
@@ -736,7 +736,7 @@ src/main/java/cn/aqcraft/iusse/
 
 ## 常见问题
 
-**`/iusse` 显示未知指令？**
+**`/issue` 显示未知指令？**
 新装插件必须**完整重启服务端**，`/reload` 与 PlugManX 不会注册新命令。
 若重启后仍如此，检查日志里有没有 `[AQIssue] 指令注册成功` 这一行。
 
@@ -761,9 +761,9 @@ NapCat 的反向 WS 没连上：检查 URL、端口是否放行、两边 token �
 重试仍失败的话反馈会进重发队列，不会丢。
 
 **玩家说反馈提了但仓库里没有？**
-执行 `/iusse stats` 看「待重发队列」 —— 有条目就说明当时投递失败、正在自动重试；
+执行 `/issue stats` 看「待重发队列」 —— 有条目就说明当时投递失败、正在自动重试；
 再看控制台有没有对应的警告。如果队列为 0 而仓库确实没有，检查是不是被 PAT 权限挡住了
-（用 `/iusse test` 一眼就能看出）。
+（用 `/issue test` 一眼就能看出）。
 
 **担心玩家把 QQ 号写进公开仓库？**
 默认已开启自动打码（`submit.mask-sensitive`），举报投诉分类因为需要保留证据而单独关掉了。

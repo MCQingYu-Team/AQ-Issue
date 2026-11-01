@@ -22,7 +22,7 @@ github:
 
   # 目标仓库（owner/repo）
   owner: "MCQingYu-Team"
-  repo: "AQ-Iusse"
+  repo: "AQ-Issue"
 
   # 自动附加到新 Issue 上的标签（标签必须已存在于仓库中，否则会被 GitHub 忽略）
   labels:
@@ -172,7 +172,7 @@ submit:
   max-title-length: 60
   # 正文最大长度
   max-body-length: 800
-  # /iusse reply 单条回复的最大长度
+  # /issue reply 单条回复的最大长度
   max-reply-length: 300
 
   # 提交前先在已有的未关闭反馈里找相似的，命中时先弹一个确认框，
@@ -225,19 +225,19 @@ dialog:
   show-icon: true
 
 # ------------------------------------------------------------
-# 优先级（对话框里的「优先级」下拉框 + /iusse priority 指令）
+# 优先级（对话框里的「优先级」下拉框 + /issue priority 指令）
 # ------------------------------------------------------------
 # GitHub 的 Issue 本身没有内建的 Priority 字段，所以这里用「标签」来落地：
 # 每个档位映射到一个标签，改优先级 = 换标签，在 Issue 列表页能直接按标签筛选。
 #
-# id        /iusse priority <编号> <id> 用；也是一行式提交 !id 里写的值
+# id        /issue priority <编号> <id> 用；也是一行式提交 !id 里写的值
 # name      游戏内显示的名字
 # label     映射到的 GitHub 标签；留空表示「不加标签」= 没有优先级
 # default   true 的那个档位是对话框里默认选中的（只认第一个 true）
 #
 # 建议默认档位留空 label：普通反馈不加标签，Issue 列表才干净，
 # 真正被标上 priority: high / urgent 的才是需要插队的。
-# 注意：标签必须先在仓库里建好，否则 GitHub 会静默忽略；用 /iusse test 可以查出缺哪些
+# 注意：标签必须先在仓库里建好，否则 GitHub 会静默忽略；用 /issue test 可以查出缺哪些
 priorities:
   - id: "low"
     name: "低"
@@ -259,14 +259,14 @@ priorities:
 # ------------------------------------------------------------
 # 反馈分类（对话框里「反馈分类」下拉框的选项）
 # ------------------------------------------------------------
-# id          用于 /iusse submit <id> ...，也是写入 GitHub 的标签来源
+# id          用于 /issue submit <id> ...，也是写入 GitHub 的标签来源
 # name        下拉框中显示的名字
 # description 一句话说明，会拼在名字后面展示
 # labels      该分类额外附加的 GitHub 标签（同样需要仓库里已存在）
 # mask        该分类是否参与隐私打码，默认 true；举报投诉要保留 QQ 号，所以关掉
 # 建议不超过 8 个：对话框第一页每个分类占一个按钮，超过 8 个会退回下拉框式
 # 注意：labels 里的标签必须已经在仓库里创建好，否则 GitHub 会静默忽略（不会报错）
-#       用 /iusse test 可以查出仓库里缺哪些标签
+#       用 /issue test 可以查出仓库里缺哪些标签
 categories:
   - id: "bug"
     name: "Bug 反馈"

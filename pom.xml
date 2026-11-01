@@ -12,7 +12,7 @@
 
   <name>AQIssue</name>
   <description>在游戏内通过 Paper 对话框（Dialog API）向 GitHub 仓库提交 Issue</description>
-  <url>https://github.com/MCQingYu-Team/AQ-Iusse</url>
+  <url>https://github.com/MCQingYu-Team/AQ-Issue</url>
 
   <licenses>
     <license>
