@@ -101,6 +101,16 @@ channels:
     user-openids: []
     timeout-millis: 10000
 
+    # ---- 可选：Markdown 模板（msg_type: 2）----
+    # QQ 群 / 单聊不支持自由 Markdown，只能发开放平台上审核通过的「Markdown 模板」。
+    # 留空 = 只用纯文本（推荐先用纯文本跑通链路）。
+    # 要用模板：QQ 开放平台 → 开发设置 → 消息模板，提交并审核通过后把模板 id 填这里；
+    # 下面两个 key 必须与模板里的占位符名字完全一致。
+    # 模板发送失败会自动回退纯文本（控制台有 warning），不会导致反馈投递失败。
+    markdown-template-id: ""
+    markdown-title-key: "title"
+    markdown-content-key: "content"
+
 # ------------------------------------------------------------
 # 反馈跟踪（GitHub Issue 状态回传 + 处理超时提醒）
 # ------------------------------------------------------------

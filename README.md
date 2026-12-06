@@ -33,16 +33,13 @@
  ▶ QQ 群 - 已发送到 1 个 QQ 群
 ```
 
-QQ 群 / 单聊里收到的消息（带提交者绑定 QQ，并附上刚创建的 Issue 地址）：
+QQ 群 / 单聊里收到的消息（附上刚创建的 Issue 地址）：
 
 ```
-【Bug 反馈】[测试服] 服务器卡顿
-玩家：xcbro
-QQ：164907681
-分类：Bug 反馈
-——————
+【Bug 反馈】服务器卡顿
+提交者：xcbro ｜ 优先级：高
+──────────────
 在主城放方块的时候会卡一下，大概持续两秒
-
 https://github.com/MCQingYu-Team/AQ-Iusse/issues/12
 ```
 
@@ -181,10 +178,30 @@ channels:
     group-openids: []        # 要发到哪些群（填 group_openid）
     user-openids: []         # 要私聊给哪些用户（填用户 openid，如管理员），可与群同时发
     timeout-millis: 10000
+    # 可选：Markdown 模板（msg_type: 2）。留空 = 只发纯文本。
+    markdown-template-id: ""
+    markdown-title-key: "title"
+    markdown-content-key: "content"
 ```
 
 插件启动后会打印 `QQ 官方机器人已启用`；首次发送时自动用 `app-id` / `app-secret` 换取 AccessToken，
 并按 `expires_in` 缓存（提前 60 秒刷新），Token 失效（HTTP 401）会自动重取一次再重试。
+
+**消息长什么样**
+
+QQ 群 / 单聊**不渲染 Markdown**（`**加粗**`、`#` 标题会原样显示），所以默认用纯文本排版：
+
+```
+【Bug 反馈】传送门附近必崩
+提交者：xcbro ｜ 优先级：高
+──────────────
+走进去就掉线，客户端报 xx
+https://github.com/.../issues/12
+```
+
+想用真正的 Markdown，只能发开放平台上**审核通过的模板**：到 QQ 开放平台「开发设置 → 消息模板」提交模板，
+审核通过后把模板 id 填到 `markdown-template-id`，并让 `markdown-title-key` / `markdown-content-key`
+与模板里的占位符名字一致。模板发送失败会自动回退纯文本（控制台有 warning），不会导致反馈丢投递。
 
 > [!IMPORTANT]
 > - 官方机器人是**主动消息**，对单聊 / 群聊都有频率与额度限制，高频或超限会被腾讯拒绝。
@@ -278,7 +295,7 @@ github:                      # 仓库信息与 Issue 模板
 channels:                    # 三个投递渠道，见上文
   github: { enabled: true, token: "" }          # Fine-grained PAT
   discord: { enabled: false, webhook-url: "", username: "服务器反馈", embed-color: 5793266 }
-  qqbot: { enabled: false, app-id: "", app-secret: "", api-base: "https://api.bot.qq.com", token-url: "https://api.bot.qq.com/app/getAppAccessToken", group-openids: [], user-openids: [] }
+  qqbot: { enabled: false, app-id: "", app-secret: "", api-base: "https://api.bot.qq.com", token-url: "https://api.bot.qq.com/app/getAppAccessToken", group-openids: [], user-openids: [], markdown-template-id: "" }
 
 message:                     # 渠道消息（QQ / Discord）里显示哪些行，不影响 Issue
   show-server: false         # 「服务端：xxx」
@@ -437,7 +454,6 @@ GitHub 的 Issue 本身**没有内建的 Priority 字段**，所以这里的优�
 | 项目 | 内容 |
 | --- | --- |
 | 提交玩家 | **xcbro** |
-| 玩家 QQ | `164907681` |
 | 反馈分类 | Bug 反馈 `bug` |
 | 提交时间 | 2026-09-26 22:15:03 |
 
@@ -601,12 +617,17 @@ GitHub 未认证限额只有 60/小时，认证后是 5000/小时。跟踪轮询
 
 ## 构建
 
-需要 **JDK 21+** 与 Maven：
+需要 **JDK 21+** 与 Gradle（项目为 `core/` + `paper/` 多模块）：
 
 ```bash
-mvn clean package
-# 产物：target/aq-issue-1.0.0.jar
+gradle :paper:jar
+# 产物：paper/build/libs/aq-issue-paper-1.0.0.jar
 ```
+
+> [!WARNING]
+> 仓库里的 `pom.xml` 是早期单模块时代的遗留文件，**已经不再使用**。
+> 用 `mvn package` 打出来的 `target/aq-issue-1.0.0.jar` 里不包含 `plugin.yml`，
+> 服务端会直接报 `does not contain a plugin.yml` 并拒绝加载。
 
 推送到 `main` 或打 `v*` 标签会触发 GitHub Actions 自动构建；打标签时产物会附加到对应的 Release。
 

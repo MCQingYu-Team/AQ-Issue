@@ -25,20 +25,35 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
 
-      - name: Build with Maven
-        run: mvn -B --no-transfer-progress clean package
+      # 仓库没有 gradle wrapper，这里让 action 装一个固定版本的 Gradle
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.5.1'
+
+      - name: Build
+        run: gradle --no-daemon --console=plain :paper:jar
+
+      # 之前用 Maven 打过不含 plugin.yml 的空壳 jar，服务端直接拒绝加载，
+      # 这里加一道保险：jar 里没有 plugin.yml 就让构建失败。
+      - name: Verify jar contains plugin.yml
+        run: |
+          set -e
+          JAR=$(ls paper/build/libs/aq-issue-paper-*.jar | head -n 1)
+          echo "jar: $JAR"
+          jar tf "$JAR" | grep -qx 'plugin.yml' || { echo "::error::jar 里没有 plugin.yml"; exit 1; }
+          jar tf "$JAR" | grep -q '^cn/aqcraft/iusse/AqIssuePlugin.class$' || { echo "::error::jar 里没有主类"; exit 1; }
 
       - name: Upload jar
         uses: actions/upload-artifact@v4
         with:
           name: AQIssue
-          path: target/*.jar
+          path: paper/build/libs/aq-issue-paper-*.jar
           if-no-files-found: error
 
       - name: Attach jar to release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: target/*.jar
+          files: paper/build/libs/aq-issue-paper-*.jar

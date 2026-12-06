@@ -81,6 +81,12 @@ public class PluginConfig {
     private List<String> qqbotGroupOpenids;
     private List<String> qqbotUserOpenids;
     private long qqbotTimeoutMillis;
+    /** QQ 官方 Markdown 模板 id；空表示只用纯文本。 */
+    private String qqbotMarkdownTemplateId;
+    /** 模板里“标题”参数的名字。 */
+    private String qqbotMarkdownTitleKey;
+    /** 模板里“正文”参数的名字。 */
+    private String qqbotMarkdownContentKey;
 
     // 反馈跟踪（Issue 状态回传 + SLA 提醒）
     private boolean trackingEnabled;
@@ -175,6 +181,9 @@ public class PluginConfig {
         qqbotGroupOpenids = orEmpty(config.getStringList("channels.qqbot.group-openids"));
         qqbotUserOpenids = orEmpty(config.getStringList("channels.qqbot.user-openids"));
         qqbotTimeoutMillis = Math.max(1000L, config.getLong("channels.qqbot.timeout-millis", 10000L));
+        qqbotMarkdownTemplateId = config.getString("channels.qqbot.markdown-template-id", "").trim();
+        qqbotMarkdownTitleKey = config.getString("channels.qqbot.markdown-title-key", "title").trim();
+        qqbotMarkdownContentKey = config.getString("channels.qqbot.markdown-content-key", "content").trim();
 
         trackingEnabled = config.getBoolean("tracking.enabled", true);
         trackingIntervalMinutes = Math.max(1, config.getInt("tracking.interval-minutes", 10));
@@ -631,6 +640,23 @@ public class PluginConfig {
 
     public long getQqBotTimeoutMillis() {
         return qqbotTimeoutMillis;
+    }
+
+    /** QQ 官方 Markdown 模板 id；空字符串表示只发纯文本。 */
+    public String getQqBotMarkdownTemplateId() {
+        return qqbotMarkdownTemplateId == null ? "" : qqbotMarkdownTemplateId;
+    }
+
+    /** 模板里“标题”参数的名字（与开放平台模板里的占位符一致）。 */
+    public String getQqBotMarkdownTitleKey() {
+        return qqbotMarkdownTitleKey == null || qqbotMarkdownTitleKey.isEmpty()
+                ? "title" : qqbotMarkdownTitleKey;
+    }
+
+    /** 模板里“正文”参数的名字（与开放平台模板里的占位符一致）。 */
+    public String getQqBotMarkdownContentKey() {
+        return qqbotMarkdownContentKey == null || qqbotMarkdownContentKey.isEmpty()
+                ? "content" : qqbotMarkdownContentKey;
     }
 
     /** 按配置构造代理对象，未启用时返回 {@code null}。 */

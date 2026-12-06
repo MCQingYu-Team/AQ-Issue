@@ -2,7 +2,9 @@ package cn.aqcraft.iusse.channel;
 
 import java.io.IOException;
 import java.net.Proxy;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import cn.aqcraft.iusse.AqIssue;
@@ -34,6 +36,15 @@ public class QQBotChannel implements Channel {
 
     /** QQ 单条文本消息不要过长，超出可能被服务端拒绝。 */
     private static final int MAX_MESSAGE_LENGTH = 1000;
+
+    /** Markdown 模板「标题」参数的长度上限（平台侧一般更严，取保守值）。 */
+    private static final int MAX_TEMPLATE_TITLE_LENGTH = 100;
+
+    /** Markdown 模板「正文」参数的长度上限。 */
+    private static final int MAX_TEMPLATE_CONTENT_LENGTH = 800;
+
+    /** 纯文本消息里用到的分隔线——QQ 不渲染 Markdown，只能用字符做层次。 */
+    private static final String SEPARATOR = "──────────────";
 
     private final AqIssue plugin;
     private final PluginConfig config;
@@ -106,14 +117,22 @@ public class QQBotChannel implements Channel {
 
     @Override
     public ChannelResult submit(Submission submission) throws IOException {
-        String message = buildMessage(submission);
+        String title = buildTitle(submission);
+        String links = linksSuffix(submission);
+        String body = buildBody(submission);
+
+        // 纯文本：标题单独一行；模板：标题走参数，正文不再重复标题
+        String plainText = Text.truncate(title + "\n" + body,
+                Math.max(64, MAX_MESSAGE_LENGTH - links.length())) + links;
+        String markdownText = Text.truncate(body, MAX_TEMPLATE_CONTENT_LENGTH) + links;
+
         int sentGroups = 0;
         int sentUsers = 0;
         String lastError = null;
 
         for (String groupOpenid : config.getQqBotGroupOpenids()) {
             try {
-                if (sendGroup(groupOpenid, message)) {
+                if (sendGroup(groupOpenid, title, plainText, markdownText, true)) {
                     sentGroups++;
                 }
             } catch (IOException e) {
@@ -123,7 +142,7 @@ public class QQBotChannel implements Channel {
 
         for (String userOpenid : config.getQqBotUserOpenids()) {
             try {
-                if (sendUser(userOpenid, message)) {
+                if (sendUser(userOpenid, title, plainText, markdownText, true)) {
                     sentUsers++;
                 }
             } catch (IOException e) {
@@ -151,7 +170,7 @@ public class QQBotChannel implements Channel {
         if (groups) {
             for (String groupOpenid : config.getQqBotGroupOpenids()) {
                 try {
-                    if (sendGroup(groupOpenid, text)) {
+                    if (sendGroup(groupOpenid, null, text, text, false)) {
                         delivered = true;
                     }
                 } catch (IOException e) {
@@ -162,7 +181,7 @@ public class QQBotChannel implements Channel {
         if (privates) {
             for (String userOpenid : config.getQqBotUserOpenids()) {
                 try {
-                    if (sendUser(userOpenid, text)) {
+                    if (sendUser(userOpenid, null, text, text, false)) {
                         delivered = true;
                     }
                 } catch (IOException e) {
@@ -184,37 +203,97 @@ public class QQBotChannel implements Channel {
     // 发送
     // ------------------------------------------------------------------
 
-    private boolean sendGroup(String groupOpenid, String content) throws IOException {
+    private boolean sendGroup(String groupOpenid, String title, String plainText, String markdownText,
+                              boolean allowMarkdown) throws IOException {
         String url = config.getQqBotApiBase() + "/v2/groups/" + groupOpenid + "/messages";
-        return postMessage(url, content);
+        return postMessage(url, title, plainText, markdownText, allowMarkdown);
     }
 
-    private boolean sendUser(String userOpenid, String content) throws IOException {
+    private boolean sendUser(String userOpenid, String title, String plainText, String markdownText,
+                             boolean allowMarkdown) throws IOException {
         String url = config.getQqBotApiBase() + "/v2/users/" + userOpenid + "/messages";
-        return postMessage(url, content);
+        return postMessage(url, title, plainText, markdownText, allowMarkdown);
     }
 
     /**
-     * 发送一条纯文本消息。主动消息不携带 {@code msg_id}；
-     * 若 Token 失效（401）会刷新一次后重试。
+     * 发送一条消息。
+     * <p>
+     * 配了 {@code channels.qqbot.markdown-template-id} 时优先发 Markdown 模板（{@code msg_type: 2}）；
+     * 模板被平台驳回、参数名不匹配等情况会自动回退纯文本，不会让反馈投递失败。
+     * 主动消息不携带 {@code msg_id}；Token 失效（401）会刷新一次后重试。
      */
-    private boolean postMessage(String url, String content) throws IOException {
-        Map<String, Object> body = new LinkedHashMap<String, Object>();
-        body.put("content", content);
-        body.put("msg_type", 0);
-        body.put("msg_seq", 1);
-        String json = MiniJson.write(body);
-
-        Http.Response response = postAuthed(url, json);
-        if (response.getCode() == 401) {
-            // Token 过期或被判失效，作废缓存并重试一次
-            invalidateToken();
-            response = postAuthed(url, json);
+    private boolean postMessage(String url, String title, String plainText, String markdownText,
+                                boolean allowMarkdown) throws IOException {
+        String templateId = allowMarkdown ? config.getQqBotMarkdownTemplateId() : "";
+        String markdownError = null;
+        if (templateId != null && !templateId.isEmpty()) {
+            Http.Response markdown = postWithRetry(url, buildMarkdownPayload(templateId, title, markdownText));
+            if (markdown.isSuccess()) {
+                return true;
+            }
+            markdownError = describeError(markdown);
+            plugin.getLogger().warning("QQ Markdown 模板发送失败，已回退纯文本：" + markdownError);
         }
+
+        Http.Response response = postWithRetry(url, buildTextPayload(plainText));
         if (response.isSuccess()) {
             return true;
         }
-        throw new IOException(describeError(response));
+        String detail = describeError(response);
+        throw new IOException(markdownError == null ? detail : detail + "（模板：" + markdownError + "）");
+    }
+
+    /** Token 过期会被判 401，作废缓存后重试一次。 */
+    private Http.Response postWithRetry(String url, String json) throws IOException {
+        Http.Response response = postAuthed(url, json);
+        if (response.getCode() == 401) {
+            invalidateToken();
+            response = postAuthed(url, json);
+        }
+        return response;
+    }
+
+    /** {@code msg_type: 0} 纯文本。 */
+    private String buildTextPayload(String content) {
+        Map<String, Object> payload = new LinkedHashMap<String, Object>();
+        payload.put("content", content);
+        payload.put("msg_type", 0);
+        payload.put("msg_seq", 1);
+        return MiniJson.write(payload);
+    }
+
+    /**
+     * {@code msg_type: 2} Markdown 模板。
+     * <p>
+     * 参数名必须和 QQ 开放平台上审核通过的模板占位符一致，
+     * 分别由 {@code markdown-title-key} / {@code markdown-content-key} 配置。
+     */
+    private String buildMarkdownPayload(String templateId, String title, String content) {
+        List<Map<String, Object>> params = new ArrayList<Map<String, Object>>();
+        params.add(markdownParam(config.getQqBotMarkdownTitleKey(),
+                Text.truncate(title == null ? "" : title, MAX_TEMPLATE_TITLE_LENGTH)));
+        params.add(markdownParam(config.getQqBotMarkdownContentKey(),
+                Text.truncate(content == null ? "" : content, MAX_TEMPLATE_CONTENT_LENGTH)));
+
+        Map<String, Object> markdown = new LinkedHashMap<String, Object>();
+        markdown.put("custom_template_id", templateId);
+        markdown.put("params", params);
+
+        Map<String, Object> payload = new LinkedHashMap<String, Object>();
+        payload.put("msg_type", 2);
+        payload.put("markdown", markdown);
+        payload.put("msg_seq", 1);
+        return MiniJson.write(payload);
+    }
+
+    private static Map<String, Object> markdownParam(String key, String value) {
+        List<String> values = new ArrayList<String>();
+        values.add(value == null ? "" : value);
+
+        Map<String, Object> param = new LinkedHashMap<String, Object>();
+        param.put("key", key);
+        param.put("values", values);
+        return param;
     }
 
     private Http.Response postAuthed(String url, String json) throws IOException {
@@ -279,21 +358,52 @@ public class QQBotChannel implements Channel {
     // 工具
     // ------------------------------------------------------------------
 
-    /** 拼装消息：标题 + 正文（不含链接），再补上链接；超长只截正文，链接一定保留。 */
-    private String buildMessage(Submission submission) {
+    /** 标题：{@code 【分类】标题}，两条路径（纯文本首行 / 模板 title 参数）共用。 */
+    private String buildTitle(Submission submission) {
+        return "【" + submission.getCategoryName() + "】" + submission.getTitle();
+    }
+
+    /** 末尾要附的链接（每条一行），超长时优先保留它们。 */
+    private String linksSuffix(Submission submission) {
         StringBuilder suffix = new StringBuilder();
         for (String link : submission.getLinks()) {
             suffix.append('\n').append(link);
         }
+        return suffix.toString();
+    }
 
-        String header = "【" + submission.getCategoryName() + "】" + submission.getTitle() + "\n";
-        String content = header + submission.toPlainText(false);
+    /**
+     * 正文主体：一行元信息 + 分隔线 + 内容。
+     * <p>
+     * QQ 群 / 单聊不渲染 Markdown，所以层次只能靠字符：元信息用「｜」并成一行，
+     * 与正文之间用一条分隔线隔开。分类已经在标题里，这里不再重复。
+     */
+    private String buildBody(Submission submission) {
+        StringBuilder builder = new StringBuilder(256);
 
-        int budget = MAX_MESSAGE_LENGTH - suffix.length();
-        if (budget < 64) {
-            budget = 64;
+        List<String> meta = new ArrayList<String>();
+        String player = submission.getPlayerName();
+        if (player != null && !player.isEmpty()) {
+            meta.add("提交者：" + player);
         }
-        return Text.truncate(content, budget) + suffix;
+        String priority = submission.getPriorityName();
+        if (priority != null) {
+            meta.add("优先级：" + priority);
+        }
+        if (submission.isShowTimeInChannels()) {
+            meta.add("时间：" + submission.getFormattedTime());
+        }
+        String server = submission.getServerInfo();
+        if (submission.isShowServerInChannels() && server != null && !server.isEmpty()) {
+            meta.add("服务端：" + server);
+        }
+        if (!meta.isEmpty()) {
+            builder.append(String.join(" ｜ ", meta)).append('\n');
+        }
+
+        builder.append(SEPARATOR).append('\n');
+        builder.append(submission.getBody() == null ? "" : submission.getBody());
+        return builder.toString();
     }
 
     private static String describeSent(int groups, int users) {

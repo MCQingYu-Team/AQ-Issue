@@ -81,6 +81,16 @@ public class Submission {
         this.showTimeInChannels = showTime;
     }
 
+    /** 渠道消息里是否显示「服务端」行（config 的 message.show-server）。 */
+    public boolean isShowServerInChannels() {
+        return showServerInChannels;
+    }
+
+    /** 渠道消息里是否显示「时间」行（config 的 message.show-time）。 */
+    public boolean isShowTimeInChannels() {
+        return showTimeInChannels;
+    }
+
     /**
      * 设置优先级显示名。
      * <p>
