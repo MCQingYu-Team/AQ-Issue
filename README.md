@@ -579,7 +579,7 @@ GitHub 未认证限额只有 60/小时，认证后是 5000/小时。跟踪轮询
 | `/iusse reload` | 重载 `config.yml` 与 `lang.yml`，并重建渠道 | `aqissue.admin` |
 | `/iusse help` | 显示帮助 | `aqissue.use` |
 
-别名：`/gitissue`、`/aqissue`。
+别名：`/gitissue`、`/aqissue`、`/issue`、`/iusse`。
 
 > [!TIP]
 > 拥有 `aqissue.admin`（默认 OP 都有）的玩家**不受提交限制** —— 冷却直接跳过，标题与正文的长度校验也放行，

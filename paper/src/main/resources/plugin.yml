@@ -22,8 +22,9 @@ commands:
       /iusse status       查看各渠道状态（管理员）
       /iusse url          查看仓库地址
       /iusse reload       重载配置（管理员）
-    # 别名不宜用 issue 这种过于通用的名字，容易与其它插件撞车导致命令注册失败
-    aliases: [gitissue, aqissue]
+    # 别名不宜用 issue 这种过于通用的名字，容易与其它插件撞车导致命令注册失败。
+    # 保留 issue / iusse 是为了兼容上游 7a6b207 把指令改名成 /issue 的客户端习惯。
+    aliases: [gitissue, aqissue, issue, iusse]
     permission: aqissue.use
 
 permissions:
