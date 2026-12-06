@@ -11,7 +11,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
-import cn.aqcraft.iusse.integration.EasyBotBridge;
 import cn.aqcraft.iusse.platform.Platform;
 import cn.aqcraft.iusse.platform.Sender;
 
@@ -92,27 +91,5 @@ public final class BukkitPlatform implements Platform {
             names.add(player.getName());
         }
         return names;
-    }
-
-    @Override
-    public long queryQq(String playerName) {
-        return EasyBotBridge.queryQq(playerName);
-    }
-
-    @Override
-    public QqLookupInfo qqLookupInfo() {
-        boolean available = EasyBotBridge.isAvailable();
-        boolean ready = available && EasyBotBridge.isReady();
-        String strategy = EasyBotBridge.getQueryStrategy();
-        boolean queryable = ready && strategy != null && !strategy.isEmpty();
-        String detail;
-        if (!available) {
-            detail = EasyBotBridge.describePluginPresence() + "；" + EasyBotBridge.getFailureReason();
-        } else if (queryable) {
-            detail = "已就绪（查询方式 " + strategy + "）";
-        } else {
-            detail = EasyBotBridge.queryFailureSummary();
-        }
-        return new QqLookupInfo(available, ready, queryable, detail);
     }
 }

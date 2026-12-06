@@ -37,7 +37,7 @@ public class ChannelManager {
         List<Channel> candidates = new ArrayList<Channel>();
         candidates.add(new GitHubChannel(plugin.getGitHubApi(), config));
         candidates.add(new DiscordChannel(config));
-        candidates.add(new OneBotChannel(plugin, config));
+        candidates.add(new QQBotChannel(plugin, config));
 
         allChannels.addAll(candidates);
 
@@ -89,7 +89,7 @@ public class ChannelManager {
     /**
      * 在异步线程里依次投递到所有渠道，全部结束后回主线程回调。
      * <p>
-     * 刻意使用固定顺序 {@code github → discord → onebot}：GitHub 先跑并拿到 Issue 地址，
+     * 刻意使用固定顺序 {@code github → discord → qqbot}：GitHub 先跑并拿到 Issue 地址，
      * 后续渠道就能把它写进消息里。某个渠道失败不会影响其余渠道。
      *
      * @param callback 主线程回调，参数是每个通道的结果
@@ -120,7 +120,6 @@ public class ChannelManager {
     }
 
     private List<ChannelResult> deliver(List<Channel> targets, Submission submission) {
-        resolvePlayerQq(submission);
         List<ChannelResult> results = new ArrayList<ChannelResult>(targets.size());
         for (Channel channel : targets) {
             ChannelResult result;
@@ -138,31 +137,6 @@ public class ChannelManager {
             results.add(result);
         }
         return results;
-    }
-
-    /**
-     * 查提交者绑定的 QQ，回填到 {@link Submission} 上，所有渠道共用。
-     * <p>
-     * 放在渠道循环之前而不是各渠道自己查，有两个原因：
-     * <ul>
-     *   <li>渠道是按顺序投递的，GitHub 排在最前 —— 等 QQ 群那个渠道查到时，
-     *       Issue 早就建好了，信息表上根本带不上 QQ</li>
-     *   <li>一个渠道查一次的话，EasyBot 的 5 秒超时风险会乘上渠道数</li>
-     * </ul>
-     * 本方法在异步线程上被调用（EasyBot 查询本身是阻塞的）。
-     */
-    private void resolvePlayerQq(Submission submission) {
-        if (submission.getPlayerQq() > 0 || !plugin.getPluginConfig().isShowPlayerQq()) {
-            return;
-        }
-        String playerName = submission.getPlayerName();
-        if (playerName == null || playerName.isEmpty()) {
-            return;
-        }
-        long qq = plugin.getPlatform().queryQq(playerName);
-        if (qq > 0) {
-            submission.setPlayerQq(qq);
-        }
     }
 
     private static String describe(Throwable throwable) {

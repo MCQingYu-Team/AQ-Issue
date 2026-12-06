@@ -13,13 +13,11 @@ import cn.aqcraft.iusse.platform.Sender;
 
 import cn.aqcraft.iusse.AqIssue;
 import cn.aqcraft.iusse.channel.Channel;
-import cn.aqcraft.iusse.channel.OneBotChannel;
 import cn.aqcraft.iusse.config.Category;
 import cn.aqcraft.iusse.config.PluginConfig;
 import cn.aqcraft.iusse.config.Priority;
 import cn.aqcraft.iusse.github.GitHubApi;
 import cn.aqcraft.iusse.github.MiniJson;
-import cn.aqcraft.iusse.platform.Platform;
 import cn.aqcraft.iusse.tracking.IssueRecord;
 import cn.aqcraft.iusse.tracking.IssueStats;
 import cn.aqcraft.iusse.util.Text;
@@ -32,7 +30,7 @@ import cn.aqcraft.iusse.util.Text;
  *   <li>{@code mine} —— 查看自己提交过的反馈与处理进度</li>
  *   <li>{@code reply <编号> <内容>} —— 给自己的反馈补充说明</li>
  *   <li>{@code url} / {@code help}</li>
- *   <li>管理员：{@code list} / {@code close} / {@code stats} / {@code test} / {@code qq} / {@code status} / {@code reload}</li>
+ *   <li>管理员：{@code list} / {@code close} / {@code stats} / {@code test} / {@code status} / {@code reload}</li>
  * </ul>
  */
 public class IssueCommand {
@@ -40,18 +38,16 @@ public class IssueCommand {
     private static final String USAGE_SUBMIT = "/iusse submit <分类> <标题>|<内容>";
     private static final String USAGE_REPLY = "/iusse reply <编号> <内容>";
     private static final String USAGE_CLOSE = "/iusse close <编号> [理由]";
-    private static final String USAGE_QQ = "/iusse qq <玩家> [测试消息]";
-    private static final String USAGE_AT = "/iusse at <玩家> [消息]";
     private static final String USAGE_LIST = "/iusse list [open|closed|all]";
     private static final String USAGE_PRIORITY = "/iusse priority <编号> <级别>";
 
     private static final List<String> SUB_COMMANDS =
             Arrays.asList("submit", "confirm", "mine", "reply", "url", "status", "list", "priority", "close", "stats",
-                    "test", "qq", "at", "reload", "help");
+                    "test", "reload", "help");
 
     /** 只有管理员能用的子指令。 */
     private static final List<String> ADMIN_SUB_COMMANDS =
-            Arrays.asList("status", "list", "priority", "close", "stats", "test", "qq", "at", "reload");
+            Arrays.asList("status", "list", "priority", "close", "stats", "test", "reload");
 
     private final AqIssue plugin;
 
@@ -122,16 +118,6 @@ public class IssueCommand {
             case "test":
                 if (requireAdmin(player)) {
                     handleTest(player);
-                }
-                return true;
-            case "qq":
-                if (requireAdmin(player)) {
-                    handleQq(player, args);
-                }
-                return true;
-            case "at":
-                if (requireAdmin(player)) {
-                    handleAt(player, args);
                 }
                 return true;
             case "reload":
@@ -516,7 +502,7 @@ public class IssueCommand {
      * {@code /iusse test} —— 一站式自检。
      * <p>
      * 比 {@code status} 多做三件事：把未启用的渠道也列出来并说明原因、
-     * 检查配置里的标签在仓库里是否真的存在、报告 EasyBot 与重发队列状态。
+     * 检查配置里的标签在仓库里是否真的存在、报告重发队列状态。
      * 网络检查全在异步线程完成，结果回到主线程再翻译成语言文件里的文案。
      */
     private void handleTest(final Sender player) {
@@ -608,20 +594,6 @@ public class IssueCommand {
     }
 
     private void collectIntegrationChecks(List<String[]> rows) {
-        Platform.QqLookupInfo info = plugin.getPlatform().qqLookupInfo();
-        if (info == null) {
-            rows.add(new String[]{"warn", "QQ 绑定查询", "当前平台不支持（mod 端无 EasyBot），QQ 私信与 @ 不可用"});
-        } else if (!info.available) {
-            rows.add(new String[]{"fail", "EasyBot", info.detail});
-        } else if (!info.ready) {
-            rows.add(new String[]{"warn", "EasyBot",
-                    "插件已加载，但还没连上 EasyBot 主程序 —— 查绑定会失败"});
-        } else if (!info.queryable) {
-            rows.add(new String[]{"warn", "EasyBot",
-                    "已连接，但本插件的查询接口在这个 EasyBot 版本上不可用：" + info.detail});
-        } else {
-            rows.add(new String[]{"ok", "EasyBot", info.detail + "，可用 /iusse qq <玩家>"});
-        }
         rows.add(new String[]{"ok", "反馈跟踪", "已记录 " + plugin.getIssueTracker().size()
                 + " 条｜待重发 " + plugin.getFeedbackQueue().size() + " 条"});
     }
@@ -640,173 +612,6 @@ public class IssueCommand {
                 break;
         }
         return plugin.getLang().text(key, "name", row[1], "detail", row[2]);
-    }
-
-    /**
-     * {@code /iusse qq <玩家> [测试消息]} —— 查询玩家绑定的 QQ，并可选发一条测试私信。
-     * <p>
-     * 排查 QQ 通知链路时最有用的一条指令：能一次看清
-     * 「EasyBot 在不在 → 玩家绑没绑 → OneBot 发得出去吗」。
-     */
-    private void handleQq(final Sender player, String[] args) {
-        if (args.length < 2) {
-            plugin.send(player, "command.invalid-syntax", "usage", USAGE_QQ);
-            return;
-        }
-        final String target = args[1];
-        final String message = args.length >= 3 ? join(args, 2).trim() : "";
-
-        plugin.send(player, "qq.checking", "Sender", target);
-        plugin.getPlatform().runAsync(new Runnable() {
-            @Override
-            public void run() {
-                final Platform.QqLookupInfo info = plugin.getPlatform().qqLookupInfo();
-                final boolean easybot = info != null && info.available;
-                final boolean ready = easybot && info.ready;
-                final boolean queryable = ready && info.queryable;
-                final String easybotDetail = info == null ? "当前平台不支持 EasyBot 绑定查询" : info.detail;
-                long qq = queryable ? plugin.getPlatform().queryQq(target) : 0L;
-
-                boolean sent = false;
-                String sendError = null;
-                if (qq > 0 && !message.isEmpty()) {
-                    for (Channel channel : plugin.getChannelManager().getChannels()) {
-                        try {
-                            if (channel.sendPrivate(qq, "【AQIssue 测试】" + message)) {
-                                sent = true;
-                                break;
-                            }
-                        } catch (Throwable throwable) {
-                            sendError = describe(throwable);
-                        }
-                    }
-                }
-
-                final long account = qq;
-                final boolean delivered = sent;
-                final String failure = sendError;
-                final boolean wantsTest = !message.isEmpty();
-
-                plugin.getPlatform().runSync(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (!player.isOnline()) {
-                            return;
-                        }
-                        if (!easybot) {
-                            plugin.send(player, "qq.easybot-missing", "detail", easybotDetail);
-                            return;
-                        }
-                        if (!ready) {
-                            plugin.send(player, "qq.easybot-not-ready");
-                            return;
-                        }
-                        if (!queryable) {
-                            plugin.send(player, "qq.easybot-no-query", "detail", easybotDetail);
-                            return;
-                        }
-                        if (account <= 0) {
-                            plugin.send(player, "qq.unbound", "Sender", target);
-                            return;
-                        }
-                        plugin.send(player, "qq.bound", "Sender", target, "qq", account);
-                        if (!wantsTest) {
-                            return;
-                        }
-                        if (delivered) {
-                            plugin.send(player, "qq.sent", "qq", account);
-                        } else {
-                            plugin.send(player, "qq.send-failed",
-                                    "detail", failure == null ? "没有任何可用的 OneBot 连接" : failure);
-                        }
-                    }
-                });
-            }
-        });
-    }
-
-    /**
-     * {@code /iusse at <玩家> [消息]} —— 在 QQ 群里 @ 某玩家。
-     * <p>
-     * 专用来验证「EasyBot 查 QQ → OneBot 发群消息带 @」这条链路：
-     * 它走的是和真实反馈完全一样的路径（同一个 EasyBot 查询、同一个渠道发送），
-     * 只是内容换成一句测试消息。
-     */
-    private void handleAt(final Sender player, String[] args) {
-        if (args.length < 2) {
-            plugin.send(player, "command.invalid-syntax", "usage", USAGE_AT);
-            return;
-        }
-        final String target = args[1];
-        final String message = args.length >= 3
-                ? join(args, 2).trim()
-                : plugin.getLang().plain("qq.at-default-message");
-
-        plugin.send(player, "qq.checking", "Sender", target);
-        plugin.getPlatform().runAsync(new Runnable() {
-            @Override
-            public void run() {
-                final Platform.QqLookupInfo info = plugin.getPlatform().qqLookupInfo();
-                final boolean easybot = info != null && info.available;
-                final boolean ready = easybot && info.ready;
-                final boolean queryable = ready && info.queryable;
-                final String easybotDetail = info == null ? "当前平台不支持 EasyBot 绑定查询" : info.detail;
-                final long qq = queryable ? plugin.getPlatform().queryQq(target) : 0L;
-
-                boolean delivered = false;
-                String failure = null;
-                if (qq > 0) {
-                    // 排成和真实反馈一样的版式，这样这条测试就能当预览用
-                    // CQ 码是 OneBot 专有的，只发给 OneBot 渠道，别把 [CQ:at,...] 塞进 Discord
-                    String text = "【AQIssue 测试】\n玩家：" + target
-                            + " [CQ:at,qq=" + qq + "]\n消息：" + message;
-                    for (Channel channel : plugin.getChannelManager().getChannels()) {
-                        if (!OneBotChannel.ID.equals(channel.getId())) {
-                            continue;
-                        }
-                        try {
-                            if (channel.notifyAdmins(text, true, false)) {
-                                delivered = true;
-                            }
-                        } catch (Throwable throwable) {
-                            failure = describe(throwable);
-                        }
-                    }
-                }
-
-                final boolean sent = delivered;
-                final String sendFailure = failure;
-                final long account = qq;
-
-                plugin.getPlatform().runSync(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (!player.isOnline()) {
-                            return;
-                        }
-                        if (!easybot) {
-                            plugin.send(player, "qq.easybot-missing", "detail", easybotDetail);
-                            return;
-                        }
-                        if (!queryable) {
-                            plugin.send(player, ready ? "qq.easybot-no-query" : "qq.easybot-not-ready",
-                                    "detail", easybotDetail);
-                            return;
-                        }
-                        if (account <= 0) {
-                            plugin.send(player, "qq.unbound", "Sender", target);
-                            return;
-                        }
-                        if (sent) {
-                            plugin.send(player, "qq.at-sent", "qq", account);
-                        } else {
-                            plugin.send(player, "qq.at-failed",
-                                    "detail", sendFailure == null ? "没有可用的 QQ 群渠道" : sendFailure);
-                        }
-                    }
-                });
-            }
-        });
     }
 
     private void handleStatus(final Sender player) {
@@ -943,14 +748,6 @@ public class IssueCommand {
                     String number = String.valueOf(record.number);
                     if (number.startsWith(prefix)) {
                         result.add(number);
-                    }
-                }
-                return result;
-            }
-            if ("qq".equals(sub) || "at".equals(sub)) {
-                for (String name : plugin.getPlatform().onlinePlayerNames()) {
-                    if (name.toLowerCase(Locale.ROOT).startsWith(prefix)) {
-                        result.add(name);
                     }
                 }
                 return result;

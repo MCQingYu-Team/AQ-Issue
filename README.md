@@ -15,7 +15,7 @@
      ↓
     提交 ──┬──► GitHub   │ PAT → 新建 Issue
            ├──► Discord  │ 频道 Webhook
-           └──► QQ 群    │ OneBot WebSocket，自动 @ 提交者
+           └──► QQ      │ QQ 官方机器人 API v2（openid 主动消息）
 ```
 
 两个页面都可以按 Esc 关闭，第二步的「返回」能回到上一步改分类。
@@ -33,11 +33,11 @@
  ▶ QQ 群 - 已发送到 1 个 QQ 群
 ```
 
-QQ 群里收到的消息（自动 @ 提交者，并带上刚创建的 Issue 地址）：
+QQ 群 / 单聊里收到的消息（带提交者绑定 QQ，并附上刚创建的 Issue 地址）：
 
 ```
 【Bug 反馈】[测试服] 服务器卡顿
-玩家：xcbro @164907681
+玩家：xcbro
 QQ：164907681
 分类：Bug 反馈
 ——————
@@ -46,17 +46,15 @@ QQ：164907681
 https://github.com/MCQingYu-Team/AQ-Iusse/issues/12
 ```
 
-`@164907681` 在 QQ 里会渲染成蓝色的 `@昵称`，实际拼的是 `[CQ:at,qq=164907681]`。
-因为 @ 只显示昵称看不到号码，所以下一行 `QQ：` 仍然保留数字本体。
+> [!NOTE]
+> QQ 官方机器人只能按 `openid`（机器人视角下的用户/群唯一标识）发送消息，**不能按 QQ 号 @ 人**，
+> 也不支持 OneBot 的 `[CQ:at,qq=...]` 语法。
+> 目标群 / 用户需要在 `channels.qqbot.group-openids` / `user-openids` 里预先填好。
 
 > [!NOTE]
 > 渠道消息默认**不带**「服务端」与「时间」这两行 —— 它们是通知，不是记录：
 > QQ 聊天窗口本来就带时间戳，服务端版本在 Issue 的折叠块里展开就有。
 > 想加回来就改 `message.show-server` / `message.show-time`。
-
-@ 需要 EasyBot 能查到该玩家绑定的 QQ（见下文「EasyBot 联动」）。
-绑定的 QQ 会出现在**所有渠道**里：GitHub Issue 的信息表、Discord 的嵌入正文、QQ 群消息。
-只查一次（在投递前），不会每个渠道各查一遍。查不到就不显示，其余内容照常。
 
 > [!NOTE]
 > 渠道是按 `GitHub → Discord → QQ` 的顺序投递的，所以 Discord 和 QQ 的消息里能带上
@@ -69,7 +67,7 @@ https://github.com/MCQingYu-Team/AQ-Iusse/issues/12
 | --- | --- | --- |
 | **GitHub** | Fine-grained PAT | 只需给目标仓库勾一个 `Issues: Read and write`，一分钟建好；不用建 App、不用私钥文件 |
 | **Discord** | 频道 Webhook | 不需要机器人常驻在线，复制一个 URL 就能用 |
-| **QQ** | OneBot（反向 / 正向 WS 均可） | 插件侧不需要装任何 QQ 协议库；既能等 NapCat 连过来，也能由插件主动连出去；支持发群 + 私聊给指定 QQ，断线自动重连 |
+| **QQ** | QQ 官方机器人（开放平台 API v2） | 直接调用腾讯官方 REST 接口，无需 NapCat 等协议端；用 AppID / AppSecret 换 Token，按 `group-openids` / `user-openids` 发群消息或单聊。官方机器人不认 QQ 号、不支持 CQ @，也无法按 QQ 号私信 |
 
 三个渠道各自独立开关，可只开其中一个，也可以全开。
 
@@ -81,17 +79,17 @@ https://github.com/MCQingYu-Team/AQ-Iusse/issues/12
 | 单 jar 跨版本 | 一份产物覆盖 Paper 1.21.7 至最新版（含 26.x） |
 | 玩家零门槛 | 玩家不需要任何账号，服务器统一持有一个凭据 |
 | 来源可追溯 | 各渠道的消息都会带上玩家名、UUID、分类、服务端版本与提交时间 |
-| 反馈闭环 | Issue 被关闭或有人评论时通知提交者：在线发游戏内消息，离线经 EasyBot 查 QQ 私信；长时间未处理会自动提醒管理员 |
+| 反馈闭环 | Issue 被关闭或有人评论时通知提交者：在线发游戏内消息，离线则等他上线补发；长时间未处理会自动提醒管理员 |
 | 玩家可追进度 | `/iusse mine` 看自己提过的反馈，`/iusse reply <编号> <内容>` 直接往 Issue 里补说明，不用重新提一条 |
 | 重复检测 | 提交前先在未关闭的反馈里找相似的，命中时弹确认框，同一个问题不会被提十遍 |
-| 隐私打码 | 自动给正文里的 IP / 手机号 / 邮箱打码（可按分类单独关闭，举报内容默认不打码）；QQ 号**不打码**，因为插件本就会显示提交者的 QQ |
+| 隐私打码 | 自动给正文里的 IP / 手机号 / 邮箱打码（可按分类单独关闭，举报内容默认不打码） |
 | 失败重发 | 全部渠道都投递失败时存盘，之后自动重试；补发成功会通知玩家，屡次失败也会告诉他 |
 | 游戏内管理 | `/iusse list` / `close` / `priority` / `stats` 让管理员不用切到浏览器就能处理反馈 |
 | 优先级 | 用 GitHub 标签实现（`priority: high` 等），玩家提交时可选、管理员事后可改，Issue 列表页能按标签筛选 |
-| 一键自检 | `/iusse test` 一次看清 PAT、仓库、标签、各渠道、EasyBot 与重发队列的状态 |
+| 一键自检 | `/iusse test` 一次看清 PAT、仓库、标签、各渠道与重发队列的状态 |
 | 额度自保护 | GitHub API 剩余额度偏低时自动降低轮询频率，把额度留给玩家提交 |
 | 单语言文件 | 所有面向玩家的文案都在 `lang.yml`，改文案不用碰代码和 `config.yml` |
-| 零第三方依赖 | HTTP 用 `HttpURLConnection`、JSON 自写、WebSocket 服务端自写，无任何外部依赖 |
+| 零第三方依赖 | HTTP 用 `HttpURLConnection`、JSON 自写，无任何外部依赖 |
 
 ## 兼容性
 
@@ -160,69 +158,41 @@ channels:
 
 发送的是一条 Embed：标题为反馈标题，正文为「玩家 / 分类 / 服务端 / 时间 + 内容」。
 
-## 配置 OneBot（QQ）
+## 配置 QQ 官方机器人
 
-NapCat 支持两种接法，**先想清楚连接由哪边发起**再选：
+本插件接入的是 **QQ 开放平台官方机器人**（API v2），不是 NapCat 之类的协议端。
+它用 **AppID / AppSecret** 换 AccessToken，再调用腾讯官方 REST 接口发消息，无需在本机跑任何 QQ 登录端。
 
-| 模式 | 连接方向 | 何时用 |
-| --- | --- | --- |
-| `server`（默认） | **NapCat → 插件**（反向 WS） | NapCat 能访问到 MC 服务器（两者同机，或 MC 服务器可对外开放端口） |
-| `client` | **插件 → NapCat**（正向 WS） | MC 服务器开不了入站端口，而 NapCat 那台有公网 / 端口映射 |
+### 前置准备
 
-### 模式一：`server`（反向 WS）
-
-插件监听端口，等 NapCat 连过来。
-
-```yaml
-channels:
-  onebot:
-    enabled: true
-    mode: "server"
-    bind: "127.0.0.1"      # NapCat 与服务器同机用这个；跨机请改 0.0.0.0 并放行端口
-    port: 6700
-    path: "/onebot"
-    access-token: ""        # 与 NapCat 侧保持一致，留空则不校验
-    group-ids: [1102137231]  # 要发到哪些 QQ 群
-    private-ids: []          # 要私聊给哪些 QQ 号（如管理员），可与群同时发
-    timeout-millis: 8000
-```
-
-NapCat 侧：WebUI（默认 <http://localhost:6099>）→ **网络配置** → 新建 **WebSocket 客户端（反向）**，
-URL 填 `ws://<MC服务器IP>:6700/onebot`，Token 与 `access-token` 一致，创建时勾上「保存时启用」。
-
-连上后插件控制台会打印 `OneBot 客户端已连接：/xxx`。
-
-### 模式二：`client`（正向 WS，插件主动连）
-
-适合「MC 服务器开不了入站端口，但 NapCat 那台有公网端口映射」的场景。
-
-**NapCat 侧**：网络配置 → 新建 **WebSocket 服务端**（不是客户端！），记下它监听的端口（例如 8082），
-需要的话填上 token；然后在云厂商控制台把该端口映射到公网（例如 外网 43295 → 内网 8082）。
-
-**插件侧**
+1. 到 QQ 开放平台（<https://q.qq.com>）创建机器人，拿到 **AppID** 与 **AppSecret**。
+2. 把机器人拉进目标 QQ 群（或在单聊里发起会话），并确保它具备「主动消息」权限。
+3. 取得要发送目标的 **openid**：群聊用 `group_openid`，单聊用用户 `openid`。
+   官方机器人只认 **openid**（每个机器人视角下唯一），**不认 QQ 号**，也不支持 `[CQ:at,qq=...]` 语法。
 
 ```yaml
 channels:
-  onebot:
+  qqbot:
     enabled: true
-    mode: "client"
-    url: "ws://p1.example.com:43295"   # NapCat 那台的对外地址
-    access-token: "AQIssue"             # 与 NapCat 侧一致
-    group-ids: [1102137231]             # 要发到哪些 QQ 群（可留空）
-    private-ids: [10001, 10002]          # 要私聊给哪些 QQ 号（一般是管理员）
-    timeout-millis: 8000
+    app-id: "你的AppID"
+    app-secret: "你的AppSecret"
+    api-base: "https://api.bot.qq.com"                             # 沙箱环境可改 https://sandbox.api.sgroup.qq.com
+    token-url: "https://api.bot.qq.com/app/getAppAccessToken"
+    group-openids: []        # 要发到哪些群（填 group_openid）
+    user-openids: []         # 要私聊给哪些用户（填用户 openid，如管理员），可与群同时发
+    timeout-millis: 10000
 ```
 
-插件连上后控制台打印 `已连接到 OneBot 服务端 ws://...`；断线每 5 秒自动重连。
+插件启动后会打印 `QQ 官方机器人已启用`；首次发送时自动用 `app-id` / `app-secret` 换取 AccessToken，
+并按 `expires_in` 缓存（提前 60 秒刷新），Token 失效（HTTP 401）会自动重取一次再重试。
 
-> [!NOTE]
-> 不同 NapCat 版本里菜单名可能是「WebSocket 服务端」「Websocket Server」等，
-> 认准**只填监听端口、不需要填 URL** 的那个就是服务端。
-> 目前插件只支持 `ws://`，不支持 `wss://`。
+> [!IMPORTANT]
+> - 官方机器人是**主动消息**，对单聊 / 群聊都有频率与额度限制，高频或超限会被腾讯拒绝。
+> - 目标必须填 **openid**：按 QQ 号无法发送，所以「离线私信某个 QQ 号」在本渠道通常发不出去（会改为上线补发）。
+> - 沙箱环境把 `api-base` 换成 `https://sandbox.api.sgroup.qq.com` 即可，正式上线换回默认值。
 
 > [!WARNING]
-> `mode: client` 且 URL 指向公网时，**`access-token` 是唯一的门禁**，务必用足够长的随机串
-> （`openssl rand -hex 16`），别用能被猜到的值 —— 否则任何人都能往你的群里发消息。
+> `app-secret` 等同机器人密码，务必妥善保管，别提交进公开仓库，也别贴到聊天里。
 
 ## 反馈跟踪与超时提醒
 
@@ -237,9 +207,7 @@ channels:
 
 玩家不在线时，插件会按这个顺序尝试：
 
-1. **QQ 私信** —— 如果服务器装了 [EasyBot](https://docs.inectar.cn/docs/easybot/)，通过它的 Bridge 接口查到
-   该玩家绑定的 QQ 号，用 OneBot 直接把通知私信给他（关掉 `tracking.notify-qq-offline` 可跳过）
-2. **排队等他上线** —— 上线后 3 秒自动补发（关掉 `tracking.queue-offline` 则直接丢弃）
+1. **排队等他上线** —— 上线后 3 秒自动补发（关掉 `tracking.queue-offline` 则直接丢弃）
 
 **处理后群内播报** —— Issue 被关闭时，除了通知提交者，还会往渠道（QQ 群 / Discord）发一条：
 
@@ -272,14 +240,13 @@ tracking:
   notify-on-comment: true
   announce-on-close: true  # 处理完成后在渠道里播报一条
   queue-offline: true      # 玩家离线时排队，上线补发
-  notify-qq-offline: true  # 玩家离线时经 EasyBot 查 QQ 并私信通知
   sla:
     enabled: true
     hours: 48               # 超过 48 小时算超时
     repeat-hours: 72        # 之后每 72 小时再提醒一次
     broadcast: true         # 除控制台外也发到渠道
     notify-groups: false    # 不往群里发
-    notify-private: true    # 只私信 channels.onebot.private-ids
+    notify-private: true    # 只私信 channels.qqbot.user-openids
 ```
 
 > [!NOTE]
@@ -311,11 +278,7 @@ github:                      # 仓库信息与 Issue 模板
 channels:                    # 三个投递渠道，见上文
   github: { enabled: true, token: "" }          # Fine-grained PAT
   discord: { enabled: false, webhook-url: "", username: "服务器反馈", embed-color: 5793266 }
-  onebot: { enabled: false, mode: "server", bind: "127.0.0.1", port: 6700, path: "/onebot", url: "", access-token: "", group-ids: [], private-ids: [] }
-
-player-qq:                   # 提交者 QQ（所有渠道共用）
-  show: true                 # 在 Issue / Discord / QQ 群里显示提交者的 QQ
-  mention-in-group: true     # QQ 群里额外 @ 他（拼在「玩家」那一行）
+  qqbot: { enabled: false, app-id: "", app-secret: "", api-base: "https://api.bot.qq.com", token-url: "https://api.bot.qq.com/app/getAppAccessToken", group-openids: [], user-openids: [] }
 
 message:                     # 渠道消息（QQ / Discord）里显示哪些行，不影响 Issue
   show-server: false         # 「服务端：xxx」
@@ -497,9 +460,7 @@ GitHub 的 Issue 本身**没有内建的 Priority 字段**，所以这里的优�
 
 - **顶上那句提示**告诉维护者「直接回复就行了，玩家会收到通知」—— 否则他们会另跑去 QQ 群里回
 - **技术信息收进折叠块**：排查时真正要读的只有正文，UUID 与服务端版本属于「需要时才展开」
-- **只公开 QQ，不公开其它**：QQ 是联系玩家的最直接方式，所以写在表里；
-  IP / 手机号 / 邮箱照旧打码，UUID 收在折叠块里
-  （`player-qq.show: false` 可以让 QQ 也不出现）
+- **公开必要信息**：IP / 手机号 / 邮箱照旧打码，UUID 收在折叠块里
 
 想回到早期那种项目符号列表就设 `github.rich-body: false`。
 
@@ -508,62 +469,20 @@ GitHub 的 Issue 本身**没有内建的 Priority 字段**，所以这里的优�
 ### 一键自检：`/iusse test`
 
 排查投递问题时先用它，比 `status` 多三件事：把**未启用的渠道也列出来并说明原因**、
-检查配置里的标签在仓库里**是否真的存在**、报告 EasyBot 与重发队列状态。
+检查配置里的标签在仓库里**是否真的存在**、报告重发队列状态。
 
 ```
 [AQIssue] AQIssue 自检结果：
  [正常] GitHub - PAT 有效｜仓库 MCQingYu-Team/QY-SERVER-IUSSE｜剩余额度 4987
  [注意] 缺失标签 - 游戏内反馈、report（GitHub 会静默忽略未创建的标签）
  [注意] Discord - 未启用：配置中未启用
- [异常] QQ 群 - 未连接（正在重试 ws://p1.i9mr.com:44987/）
- [正常] EasyBot - 已加载，可用 /iusse qq <玩家> 查询绑定的 QQ
+ [正常] QQ 机器人 - AccessToken 可用（剩余约 7000 秒）
  [正常] 反馈跟踪 - 已记录 12 条｜待重发 0 条
 ```
 
 > [!TIP]
 > 「标签不存在」是个很容易踩的坑 —— GitHub 对未知标签**不报错也不创建**，
 > 配了等于没配，只有自检才会告诉你。
-
-### 查询玩家绑定的 QQ：`/iusse qq <玩家>`
-
-排查 QQ 通知链路时最有用的一条指令，一次看清「EasyBot 在不在 → 玩家绑没绑 → OneBot 发得出去吗」：
-
-```
-/iusse qq xcbro
-[AQIssue] 玩家 xcbro 绑定的 QQ：164907681
-
-/iusse qq xcbro 这是一条测试消息
-[AQIssue] 测试私信已发送到 164907681，去 QQ 上看看收到没有。
-```
-
-第二个参数是可选的：填了就会往那个 QQ 发一条私信，用来验证 OneBot 通路。
-输入玩家名时支持 Tab 补全（提示当前在线玩家）。
-
-### 在群里 @ 玩家：`/iusse at <玩家> [消息]`
-
-反馈投递到 QQ 群时会自动 @ 提交者（见上文「支持渠道」的群消息示例）。
-这条指令用来**单独验证 @ 链路** —— 它走的是和真实反馈完全一样的路径
-（同一个 EasyBot 查询、同一个渠道发送），只是内容换成一句测试消息：
-
-```
-/iusse at xcbro
-[AQIssue] 已在 QQ 群里 @ 164907681，去群里看看收到没有。
-
-/iusse at xcbro 你自己来看看这条反馈
-```
-
-群消息实际发出的是（@ 拼在「玩家」那一行，和真实反馈完全一致，所以能当预览用）：
-
-```
-【AQIssue 测试】
-玩家：xcbro [CQ:at,qq=164907681]
-消息：你自己来看看这条反馈
-```
-
-> [!NOTE]
-> @ 依赖 EasyBot 查到该玩家绑定的 QQ。没绑定、EasyBot 不可用、或
-> `channels.onebot.mention-player: false` 时都不会 @，消息其余部分照常发出。
-> CQ 码只发给 OneBot 渠道，不会漏进 Discord。
 
 ### 在游戏里处理反馈
 
@@ -590,9 +509,8 @@ GitHub 的 Issue 本身**没有内建的 Priority 字段**，所以这里的优�
 判到就打码并提示玩家 `（检测到疑似 IP / 手机号 / 邮箱，已自动打码）`。
 
 > [!NOTE]
-> **QQ 号默认不打码。** 插件本来就会把提交者绑定的 QQ 显示在所有渠道里
-> （Issue 信息表 / Discord / QQ 群），正文里再把它涂掉就自相矛盾了。
-> 想彻底不让 QQ 出现，设 `submit.mask-qq: true` 并把 `player-qq.show` 改成 `false`。
+> **QQ 号默认不打码。** 玩家在正文里写的 QQ 号通常是有用的线索，保留原样。
+> 想连 QQ 号一起涂掉就设 `submit.mask-qq: true`。
 
 举报投诉需要保留原始内容（里面的玩家名、QQ 号往往是证据），
 所以那个分类用 `mask: false` 单独关掉了；想全局关掉就设 `submit.mask-sensitive: false`。
@@ -656,9 +574,7 @@ GitHub 未认证限额只有 60/小时，认证后是 5000/小时。跟踪轮询
 | `/iusse close <编号> [理由]` | 关闭 Issue（理由会作为评论发出）并通知提交者 | `aqissue.admin` |
 | `/iusse priority <编号> <级别>` | 改反馈优先级（换 GitHub 标签，分类标签会保留） | `aqissue.admin` |
 | `/iusse stats` | 提交量 / 待处理 / 超时 / 平均处理时长 / 待重发 | `aqissue.admin` |
-| `/iusse test` | 逐项自检 GitHub、标签、各渠道、EasyBot 与队列 | `aqissue.admin` |
-| `/iusse qq <玩家> [测试消息]` | 查玩家绑定的 QQ，可顺手发一条测试私信 | `aqissue.admin` |
-| `/iusse at <玩家> [消息]` | 在 QQ 群里 @ 该玩家（验证 @ 链路） | `aqissue.admin` |
+| `/iusse test` | 逐项自检 GitHub、标签、各渠道与队列 | `aqissue.admin` |
 | `/iusse status` | 逐个检查已启用渠道 | `aqissue.admin` |
 | `/iusse reload` | 重载 `config.yml` 与 `lang.yml`，并重建渠道 | `aqissue.admin` |
 | `/iusse help` | 显示帮助 | `aqissue.use` |
@@ -676,7 +592,7 @@ GitHub 未认证限额只有 60/小时，认证后是 5000/小时。跟踪轮询
 [AQIssue] 投递渠道状态：
  [正常] GitHub - PAT 认证通过 | 剩余限额 4998
  [正常] Discord - Webhook 可用
- [异常] QQ 群 - 已监听 127.0.0.1:6700，但暂无客户端连接
+ [异常] QQ 机器人 - 未启用：配置中未启用（或 AppID/AppSecret/openid 未填写）
 ```
 
 > [!IMPORTANT]
@@ -697,10 +613,12 @@ mvn clean package
 ## 项目结构
 
 ```
-src/main/java/cn/aqcraft/iusse/
-├─ AqIssuePlugin.java              插件主类：指令注册、投递编排、结果汇总
+core/src/main/java/cn/aqcraft/iusse/
+├─ AqIssue.java                    插件主类：指令注册、投递编排、结果汇总
 ├─ command/IssueCommand.java       /iusse 指令与 Tab 补全
-├─ dialog/FeedbackDialog.java      原生对话框（提交 / 重复确认）
+├─ gui/
+│   ├─ GuiServer.java              原生对话框的服务端宿主
+│   └─ GuiProtocol.java            对话框协议编解码
 ├─ channel/
 │   ├─ Channel.java                渠道接口
 │   ├─ ChannelManager.java         渠道编排与异步分发
@@ -708,23 +626,20 @@ src/main/java/cn/aqcraft/iusse/
 │   ├─ Submission.java             与渠道无关的反馈数据
 │   ├─ GitHubChannel.java          GitHub Issue
 │   ├─ DiscordChannel.java         Discord Webhook
-│   └─ OneBotChannel.java          OneBot（反向 WS 服务端 / 正向 WS 客户端）
+│   └─ QQBotChannel.java           QQ 官方机器人（开放平台 API v2）
 ├─ github/
 │   ├─ GitHubApi.java              共用 REST 客户端（重试、额度、错误翻译）
 │   └─ MiniJson.java               极简 JSON 编解码
-├─ net/
-│   ├─ Http.java                   共用 HTTP 客户端（PATCH 走 JDK HttpClient）
-│   └─ WebSocketConnection.java    手写 WebSocket 连接（服务端 + 客户端）
-├─ config/                         PluginConfig / LangConfig / Category
+├─ net/Http.java                   共用 HTTP 客户端
+├─ platform/                       平台抽象（Platform / Sender / DialogHook / MiniYaml / ConfigView）
+├─ config/                         PluginConfig / LangConfig / Category / Priority
 ├─ tracking/
 │   ├─ IssueRecord.java            单条跟踪记录
 │   ├─ IssueTracker.java           Issue 状态轮询、回传玩家、超时提醒
 │   ├─ IssueStats.java             统计（/iusse stats）
 │   ├─ QueuedFeedback.java         一条待重发的反馈
 │   └─ FeedbackQueue.java          投递失败重发队列
-├─ integration/EasyBotBridge.java  反射查询玩家绑定的 QQ（无编译期依赖）
 ├─ session/CooldownManager.java    提交冷却
-├─ listener/PlayerJoinListener.java 上线补发离线通知
 └─ util/
     ├─ Text.java                   颜色代码处理
     ├─ Sanitizer.java              隐私信息打码
@@ -752,9 +667,10 @@ PAT 的 Issues 权限给成了 `Read-only`，改成 `Read and write`；也可能
 **Discord 报 404 / 401？**
 Webhook 被删除或 URL 复制不全，重新复制一次。
 
-**QQ 群一直显示「暂无客户端连接」？**
-NapCat 的反向 WS 没连上：检查 URL、端口是否放行、两边 token 是否一致；
-连接成功时插件控制台会有 `OneBot 客户端已连接` 的日志。
+**QQ 机器人发不出消息？**
+先跑 `/iusse status` 看提示。常见原因：`group-openids` / `user-openids` 没填（或填了群号而不是
+`group_openid`）、机器人没被拉进群、`app-id` / `app-secret` 不对导致换取 Token 失败、
+或触发平台的主动消息频次限制。官方机器人只认 openid，按 QQ 号发不出去属正常。
 
 **国内服务器连不上 GitHub / Discord？**
 在 `config.yml` 里启用 `github.proxy`。偶尔抖动不用管，插件会自动重试（`github.retry`），

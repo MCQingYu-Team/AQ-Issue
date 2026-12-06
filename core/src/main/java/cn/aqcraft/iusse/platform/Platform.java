@@ -33,27 +33,7 @@ public interface Platform {
 
     List<String> onlinePlayerNames();
 
-    /** 按玩家名查绑定 QQ，查不到返回 0（Paper 下走 EasyBot）。 */
-    long queryQq(String playerName);
-
-    /** 用于自检与 /iusse qq 的 QQ 查询状态说明；null 表示该平台不支持查 QQ。 */
-    QqLookupInfo qqLookupInfo();
-
     interface TaskHandle {
         void cancel();
-    }
-
-    final class QqLookupInfo {
-        public final boolean available;
-        public final boolean ready;
-        public final boolean queryable;
-        public final String detail;
-
-        public QqLookupInfo(boolean available, boolean ready, boolean queryable, String detail) {
-            this.available = available;
-            this.ready = ready;
-            this.queryable = queryable;
-            this.detail = detail;
-        }
     }
 }

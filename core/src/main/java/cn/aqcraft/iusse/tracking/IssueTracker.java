@@ -453,8 +453,7 @@ public class IssueTracker {
     /**
      * 把一条消息推给指定玩家。
      * <p>
-     * 顺序：玩家在线 → 游戏内消息；不在线 → 先试 QQ 私信（经 EasyBot 查绑定）；
-     * 都不可用 → 排队等他上线补发。
+     * 顺序：玩家在线 → 游戏内消息；不在线 → 排队等他上线补发。
      * <p>
      * 本方法可在异步线程调用（轮询、重发队列都在异步线程上跑）。
      */
@@ -467,10 +466,6 @@ public class IssueTracker {
         Sender online = uuid == null ? null : plugin.getPlatform().player(uuid);
         if (online != null && online.isOnline()) {
             sendToPlayer(online, message);
-            return;
-        }
-
-        if (plugin.getPluginConfig().isNotifyQqOffline() && sendByQq(playerName, message)) {
             return;
         }
 
@@ -498,39 +493,6 @@ public class IssueTracker {
                 }
             }
         });
-    }
-
-    /** 经 EasyBot 查到玩家绑定的 QQ，再让 OneBot 私信他。 */
-    private boolean sendByQq(String playerName, String message) {
-        return sendByQq(playerName, message, true);
-    }
-
-    /**
-     * 经 EasyBot 查到玩家绑定的 QQ，再让 OneBot 私信他。
-     *
-     * @param log 是否在成功时写日志（批量补发时为 false，避免刷屏）
-     */
-    private boolean sendByQq(String playerName, String message, boolean log) {
-        if (playerName == null || playerName.isEmpty() || plugin.getPlatform().qqLookupInfo() == null) {
-            return false;
-        }
-        long qq = plugin.getPlatform().queryQq(playerName);
-        if (qq <= 0) {
-            return false;
-        }
-        for (Channel channel : plugin.getChannelManager().getChannels()) {
-            try {
-                if (channel.sendPrivate(qq, message)) {
-                    if (log) {
-                        plugin.getLogger().info("已通过 QQ 私信通知 " + playerName + "（" + qq + "）");
-                    }
-                    return true;
-                }
-            } catch (Throwable throwable) {
-                plugin.getLogger().fine("QQ 私信发送失败：" + throwable.getMessage());
-            }
-        }
-        return false;
     }
 
     private static UUID parseUuid(String raw) {

@@ -16,13 +16,6 @@ public class Submission {
 
     private final String playerName;
     private final String playerUuid;
-    /**
-     * 提交者绑定的 QQ，0 表示未知。
-     * <p>
-     * 可变是因为它不随提交一起产生：要在投递前经 EasyBot 查一次，
-     * 查到了再回填给所有渠道（GitHub 先投递，必须先把值拿到）。
-     */
-    private long playerQq;
     private final String categoryId;
     private final String categoryName;
     private final List<String> labels;
@@ -76,18 +69,6 @@ public class Submission {
 
     public String getPlayerUuid() {
         return playerUuid;
-    }
-
-    /** 提交者绑定的 QQ，0 表示未知（没绑定 / EasyBot 不可用 / 配置关掉了）。 */
-    public long getPlayerQq() {
-        return playerQq;
-    }
-
-    /** 回填提交者绑定的 QQ；只接受正数，0 与负数会被忽略。 */
-    public void setPlayerQq(long playerQq) {
-        if (playerQq > 0) {
-            this.playerQq = playerQq;
-        }
     }
 
     /**
@@ -208,9 +189,6 @@ public class Submission {
         if (playerName != null && !playerName.isEmpty()) {
             builder.append("| 提交玩家 | **").append(cell(playerName)).append("** |\n");
         }
-        if (playerQq > 0) {
-            builder.append("| 玩家 QQ | `").append(playerQq).append("` |\n");
-        }
         builder.append("| 反馈分类 | ").append(cell(categoryName))
                 .append(" `").append(cell(categoryId)).append("` |\n");
         builder.append("| 提交时间 | ").append(getFormattedTime()).append(" |\n\n");
@@ -258,7 +236,7 @@ public class Submission {
 
     /** Discord / QQ 用的纯文本正文，末尾会带上已知链接。 */
     public String toPlainText() {
-        return toPlainText(true, "");
+        return toPlainText(true);
     }
 
     /**
@@ -267,33 +245,9 @@ public class Submission {
      * @param includeLinks 是否在末尾附上链接（QQ 需要自行控制总长度时可传 false）
      */
     public String toPlainText(boolean includeLinks) {
-        return toPlainText(includeLinks, "");
-    }
-
-    /**
-     * 纯文本正文。
-     *
-     * @param includeLinks 是否在末尾附上链接
-     * @param afterPlayer  拼在「玩家：名字」后面的内容，QQ 群的 {@code @} 码走这里；
-     *                     不需要就传空串（Discord 走的就是这条路径）。
-     *                     玩家名为空时会退化成单独一行，免得 @ 丢掉
-     */
-    public String toPlainText(boolean includeLinks, String afterPlayer) {
         StringBuilder builder = new StringBuilder();
-        boolean hasMention = afterPlayer != null && !afterPlayer.isEmpty();
         if (playerName != null && !playerName.isEmpty()) {
-            builder.append("玩家：").append(playerName);
-            if (hasMention) {
-                builder.append(' ').append(afterPlayer);
-            }
-            builder.append('\n');
-        } else if (hasMention) {
-            // 关掉 include-player-info 时也得让 @ 有地方落
-            builder.append(afterPlayer).append('\n');
-        }
-        if (playerQq > 0) {
-            // QQ 里的 @ 显示成昵称、看不到号码，所以这行数字仍然要留着
-            builder.append("QQ：").append(playerQq).append('\n');
+            builder.append("玩家：").append(playerName).append('\n');
         }
         builder.append("分类：").append(categoryName).append('\n');
         if (priorityName != null) {

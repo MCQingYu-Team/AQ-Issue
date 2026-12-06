@@ -8,7 +8,7 @@ package cn.aqcraft.iusse.channel;
  */
 public interface Channel {
 
-    /** 配置里的渠道 id，如 github / discord / onebot。 */
+    /** 配置里的渠道 id，如 github / discord / qqbot。 */
     String getId();
 
     /** 展示名（来自语言文件），用于给玩家回执。 */
@@ -29,7 +29,7 @@ public interface Channel {
     /**
      * 同步投递一条反馈。
      * <p>
-     * 渠道按 {@code github → discord → onebot} 的顺序逐个执行，
+     * 渠道按 {@code github → discord → qqbot} 的顺序逐个执行，
      * 因此后面的渠道可以通过 {@link Submission#getLinks()} 拿到前面渠道产生的链接
      * （典型场景：QQ 群消息里带上刚创建的 GitHub Issue 地址）。
      *
@@ -57,21 +57,10 @@ public interface Channel {
      * 按目标类型推送系统通知。
      *
      * @param groups   是否发到群 / 频道（Discord 只有这一种目标，传 false 则不发）
-     * @param privates 是否私信个人（只有 OneBot 支持）
+     * @param privates 是否私信个人（由支持按 openid / 账号私信的渠道实现，如 QQ 官方机器人）
      * @return 是否至少送达一个目标
      */
     default boolean notifyAdmins(String message, boolean groups, boolean privates) {
         return notifyAdmins(message);
-    }
-
-    /**
-     * 向指定的社交账号私信一条消息。
-     * <p>
-     * 目前只有 OneBot 支持（账号即 QQ 号），用于在玩家不在线时把反馈进展推给他。
-     *
-     * @return 是否送达
-     */
-    default boolean sendPrivate(long accountId, String message) {
-        return false;
     }
 }

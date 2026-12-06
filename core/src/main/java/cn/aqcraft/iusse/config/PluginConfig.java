@@ -72,21 +72,15 @@ public class PluginConfig {
     private String discordUsername;
     private int discordEmbedColor;
 
-    // 渠道：OneBot（server = 反向 WS 服务端；client = 主动连 NapCat 的正向 WS）
-    private boolean onebotEnabled;
-    private String onebotMode;
-    private String onebotUrl;
-    private int onebotPort;
-    private String onebotBind;
-    private String onebotPath;
-    private String onebotAccessToken;
-    private List<Long> onebotGroupIds;
-    private List<Long> onebotPrivateIds;
-    private long onebotTimeoutMillis;
-    /** 在所有渠道显示提交者绑定的 QQ。 */
-    private boolean showPlayerQq;
-    /** QQ 群消息里额外 @ 提交者。 */
-    private boolean mentionPlayerInGroup;
+    // 渠道：QQ 官方机器人（bot.q.qq.com API v2）
+    private boolean qqbotEnabled;
+    private String qqbotAppId;
+    private String qqbotAppSecret;
+    private String qqbotApiBase;
+    private String qqbotTokenUrl;
+    private List<String> qqbotGroupOpenids;
+    private List<String> qqbotUserOpenids;
+    private long qqbotTimeoutMillis;
 
     // 反馈跟踪（Issue 状态回传 + SLA 提醒）
     private boolean trackingEnabled;
@@ -94,7 +88,6 @@ public class PluginConfig {
     private int trackingMaxPerRun;
     private int trackingKeepDays;
     private boolean trackingQueueOffline;
-    private boolean notifyQqOffline;
     private boolean notifyOnClose;
     private boolean notifyOnComment;
     private boolean announceOnClose;
@@ -173,31 +166,21 @@ public class PluginConfig {
         discordUsername = config.getString("channels.discord.username", "服务器反馈");
         discordEmbedColor = config.getInt("channels.discord.embed-color", 0x5865F2);
 
-        onebotEnabled = config.getBoolean("channels.onebot.enabled", false);
-        onebotMode = config.getString("channels.onebot.mode", "server").trim().toLowerCase(Locale.ROOT);
-        onebotUrl = config.getString("channels.onebot.url", "").trim();
-        onebotPort = config.getInt("channels.onebot.port", 6700);
-        onebotBind = config.getString("channels.onebot.bind", "127.0.0.1");
-        onebotPath = config.getString("channels.onebot.path", "/onebot");
-        onebotAccessToken = config.getString("channels.onebot.access-token", "").trim();
-        onebotGroupIds = config.getLongList("channels.onebot.group-ids");
-        if (onebotGroupIds == null) {
-            onebotGroupIds = Collections.emptyList();
-        }
-        onebotPrivateIds = config.getLongList("channels.onebot.private-ids");
-        if (onebotPrivateIds == null) {
-            onebotPrivateIds = Collections.emptyList();
-        }
-        onebotTimeoutMillis = Math.max(1000L, config.getLong("channels.onebot.timeout-millis", 8000L));
-        showPlayerQq = config.getBoolean("player-qq.show", true);
-        mentionPlayerInGroup = config.getBoolean("player-qq.mention-in-group", true);
+        qqbotEnabled = config.getBoolean("channels.qqbot.enabled", false);
+        qqbotAppId = config.getString("channels.qqbot.app-id", "").trim();
+        qqbotAppSecret = config.getString("channels.qqbot.app-secret", "").trim();
+        qqbotApiBase = trimTrailingSlash(config.getString("channels.qqbot.api-base", "https://api.bot.qq.com"));
+        qqbotTokenUrl = config.getString("channels.qqbot.token-url",
+                "https://api.bot.qq.com/app/getAppAccessToken").trim();
+        qqbotGroupOpenids = orEmpty(config.getStringList("channels.qqbot.group-openids"));
+        qqbotUserOpenids = orEmpty(config.getStringList("channels.qqbot.user-openids"));
+        qqbotTimeoutMillis = Math.max(1000L, config.getLong("channels.qqbot.timeout-millis", 10000L));
 
         trackingEnabled = config.getBoolean("tracking.enabled", true);
         trackingIntervalMinutes = Math.max(1, config.getInt("tracking.interval-minutes", 10));
         trackingMaxPerRun = Math.max(1, config.getInt("tracking.max-per-run", 10));
         trackingKeepDays = Math.max(1, config.getInt("tracking.keep-days", 30));
         trackingQueueOffline = config.getBoolean("tracking.queue-offline", true);
-        notifyQqOffline = config.getBoolean("tracking.notify-qq-offline", true);
         notifyOnClose = config.getBoolean("tracking.notify-on-close", true);
         notifyOnComment = config.getBoolean("tracking.notify-on-comment", true);
         announceOnClose = config.getBoolean("tracking.announce-on-close", true);
@@ -547,11 +530,6 @@ public class PluginConfig {
         return trackingQueueOffline;
     }
 
-    /** 玩家离线时，是否经 EasyBot 查其绑定的 QQ 并私信通知。 */
-    public boolean isNotifyQqOffline() {
-        return notifyQqOffline;
-    }
-
     public boolean isNotifyOnClose() {
         return notifyOnClose;
     }
@@ -589,7 +567,7 @@ public class PluginConfig {
         return slaNotifyGroups;
     }
 
-    /** 超时提醒是否私信给 private-ids。 */
+    /** 超时提醒是否私信给 user-openids。 */
     public boolean isSlaNotifyPrivate() {
         return slaNotifyPrivate;
     }
@@ -618,61 +596,41 @@ public class PluginConfig {
         return discordEmbedColor;
     }
 
-    public boolean isOneBotEnabled() {
-        return onebotEnabled;
+    public boolean isQqBotEnabled() {
+        return qqbotEnabled;
     }
 
-    /** true 表示插件主动去连 NapCat 的 WebSocket 服务端（正向 WS）。 */
-    public boolean isOneBotClientMode() {
-        return "client".equals(onebotMode);
+    public String getQqBotAppId() {
+        return qqbotAppId == null ? "" : qqbotAppId;
     }
 
-    public String getOneBotMode() {
-        return onebotMode == null || onebotMode.isEmpty() ? "server" : onebotMode;
+    public String getQqBotAppSecret() {
+        return qqbotAppSecret == null ? "" : qqbotAppSecret;
     }
 
-    /** 客户端模式下要连接的地址，形如 ws://host:port/path。 */
-    public String getOneBotUrl() {
-        return onebotUrl == null ? "" : onebotUrl;
+    /** 接口根地址，正式环境 https://api.bot.qq.com，沙箱 https://sandbox.api.sgroup.qq.com。 */
+    public String getQqBotApiBase() {
+        return qqbotApiBase == null || qqbotApiBase.isEmpty() ? "https://api.bot.qq.com" : qqbotApiBase;
     }
 
-    public int getOneBotPort() {
-        return onebotPort;
+    /** 换取 AppAccessToken 的地址。 */
+    public String getQqBotTokenUrl() {
+        return qqbotTokenUrl == null || qqbotTokenUrl.isEmpty()
+                ? "https://api.bot.qq.com/app/getAppAccessToken" : qqbotTokenUrl;
     }
 
-    public String getOneBotBind() {
-        return onebotBind == null || onebotBind.isEmpty() ? "127.0.0.1" : onebotBind;
+    /** 要推送的群 group_openid。 */
+    public List<String> getQqBotGroupOpenids() {
+        return qqbotGroupOpenids == null ? Collections.<String>emptyList() : qqbotGroupOpenids;
     }
 
-    public String getOneBotPath() {
-        return onebotPath == null || onebotPath.isEmpty() ? "/onebot" : onebotPath;
+    /** 要推送的单聊用户 openid。 */
+    public List<String> getQqBotUserOpenids() {
+        return qqbotUserOpenids == null ? Collections.<String>emptyList() : qqbotUserOpenids;
     }
 
-    public String getOneBotAccessToken() {
-        return onebotAccessToken == null ? "" : onebotAccessToken;
-    }
-
-    public List<Long> getOneBotGroupIds() {
-        return onebotGroupIds == null ? Collections.<Long>emptyList() : onebotGroupIds;
-    }
-
-    /** 私聊接收者的 QQ 号（一般是管理员）。 */
-    public List<Long> getOneBotPrivateIds() {
-        return onebotPrivateIds == null ? Collections.<Long>emptyList() : onebotPrivateIds;
-    }
-
-    public long getOneBotTimeoutMillis() {
-        return onebotTimeoutMillis;
-    }
-
-    /** 是否在所有渠道显示提交者绑定的 QQ（需 EasyBot 能查到；查不到就不显示）。 */
-    public boolean isShowPlayerQq() {
-        return showPlayerQq;
-    }
-
-    /** QQ 群消息里是否额外 @ 提交者。 */
-    public boolean isMentionPlayerInGroup() {
-        return mentionPlayerInGroup;
+    public long getQqBotTimeoutMillis() {
+        return qqbotTimeoutMillis;
     }
 
     /** 按配置构造代理对象，未启用时返回 {@code null}。 */

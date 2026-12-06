@@ -78,45 +78,28 @@ channels:
     # 左侧色条的十进制颜色
     embed-color: 5793266
 
-  # OneBot（QQ）。两种接法二选一：
-  #   server = 插件监听端口，NapCat 主动连过来（反向 WS）
-  #   client = 插件主动连 NapCat 的「WebSocket 服务端」（正向 WS），
-  #            适用于插件所在机器不能被 NapCat 访问、但 NapCat 那台有公网端口映射的情况
-  onebot:
+  # QQ 官方机器人（QQ 开放平台 API v2）：
+  #   https://bot.q.qq.com/wiki/develop/api-v2/
+  # 需要在 QQ 开放平台创建机器人，拿到 AppID 与 AppSecret；
+  # 再把机器人加入目标群，或用单聊 openid 私信（openid 每个机器人各不相同）。
+  # 注意：
+  #   * 官方机器人发送需要 openid，不能直接按 QQ 号发送；
+  #   * 主动消息受平台频次限制，通常需用户先与机器人有过交互。
+  qqbot:
     enabled: false
-    mode: "server"
-
-    # mode: server 时生效 —— 插件监听的网卡与端口
-    # bind 用 127.0.0.1 仅限 NapCat 与服务器同机；跨机请改 0.0.0.0 并放行端口
-    bind: "127.0.0.1"
-    port: 6700
-    path: "/onebot"
-
-    # mode: client 时生效 —— 要连接的 NapCat 地址
-    url: "ws://example.com:8082"
-
-    # 与 NapCat 侧的 token 保持一致，留空表示不校验
-    access-token: ""
-    # 要发到哪些群（QQ 群号）
-    group-ids: []
-    # 要私聊给哪些 QQ 号（一般是管理员），可填多个；群与私聊会同时发送
-    private-ids: []
-    timeout-millis: 8000
-
-# ------------------------------------------------------------
-# 提交者 QQ（所有渠道共用）
-# ------------------------------------------------------------
-# 玩家提交时经 EasyBot 查出他绑定的 QQ，**只查一次**，然后写进每个渠道的消息：
-#   GitHub Issue 的信息表 / Discord 的嵌入正文 / QQ 群消息
-#
-# 只有 QQ 会这样公开。IP、手机号、邮箱这类信息仍会在投递前自动打码
-# （见下面 submit.mask-sensitive）；玩家 UUID 只出现在 Issue 的折叠块里。
-player-qq:
-  # 是否在所有渠道显示提交者绑定的 QQ
-  show: true
-  # QQ 群消息里额外 @ 他（OneBot 的 CQ 码，只有 QQ 群用得到）
-  # @ 会拼在「玩家：名字」那一行，不是消息开头
-  mention-in-group: true
+    # 机器人 AppID（原称 appId / botAppId）
+    app-id: ""
+    # 机器人 AppSecret（请妥善保管，不要泄露）
+    app-secret: ""
+    # 接口根地址：正式 https://api.bot.qq.com ，沙箱 https://sandbox.api.sgroup.qq.com
+    api-base: "https://api.bot.qq.com"
+    # 换取 AppAccessToken 的地址（一般不用改）
+    token-url: "https://api.bot.qq.com/app/getAppAccessToken"
+    # 要推送的群 group_openid（不是群号）
+    group-openids: []
+    # 要私聊的用户 openid（单聊），可填多个；群与单聊会同时发送
+    user-openids: []
+    timeout-millis: 10000
 
 # ------------------------------------------------------------
 # 反馈跟踪（GitHub Issue 状态回传 + 处理超时提醒）
@@ -138,8 +121,6 @@ tracking:
   announce-on-close: true
   # 玩家离线时把通知存起来，等他上线补发（false 则直接丢弃）
   queue-offline: true
-  # 玩家离线时，经 EasyBot 查询其绑定的 QQ 并私信通知（需要服务器装了 EasyBot）
-  notify-qq-offline: true
 
   # GitHub API 剩余额度低于该值时自动降低轮询频率（把间隔临时放大 6 倍），
   # 额度恢复后自动还原。0 表示不降频。
@@ -156,7 +137,7 @@ tracking:
     broadcast: true
     # 超时提醒是否发到 QQ 群
     notify-groups: false
-    # 超时提醒是否私信给上面的 private-ids（private-ids 为空时请把 notify-groups 打开）
+    # 超时提醒是否私信给上面的 user-openids（user-openids 为空时请把 notify-groups 打开）
     notify-private: true
 
 # ------------------------------------------------------------
@@ -185,8 +166,7 @@ submit:
   # 举报投诉需要保留原始内容，已在下面 categories 里用 mask: false 单独关掉。
   mask-sensitive: true
 
-  # 是否连 QQ 号一起打码。默认否 —— 插件本身就会把提交者的 QQ 显示在所有渠道里，
-  # 正文里再把它涂掉就自相矛盾了。想彻底不出现 QQ 的服可以打开。
+  # 是否连 QQ 号一起打码。默认否 —— 玩家在正文里写的 QQ 号通常是有用线索，保留。想彻底不出现 QQ 的服可以打开。
   mask-qq: false
 
   # 所有渠道都投递失败时（多半是网络抖动），把这条反馈存盘等待自动重发

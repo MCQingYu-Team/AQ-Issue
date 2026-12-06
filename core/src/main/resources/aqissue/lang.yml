@@ -199,23 +199,6 @@ test:
   fail: " &c[异常] &f{name} &7- {detail}"
 
 # ------------------------------------------------------------
-# 管理员：查询玩家 QQ（/iusse qq）
-# ------------------------------------------------------------
-qq:
-  checking: "&7正在查询 &f{player} &7绑定的 QQ……"
-  easybot-missing: "&cEasyBot 不可用：&f{detail}"
-  easybot-not-ready: "&eEasyBot 已加载，但还没连上主程序，暂时查不到绑定。请确认 EasyBot 已在群聊里上线。"
-  easybot-no-query: "&eEasyBot 已连接，但当前版本没有可用的查询接口：&7{detail}"
-  unbound: "&e玩家 &f{player} &e没有绑定 QQ。"
-  bound: "&a玩家 &f{player} &a绑定的 QQ：&f{qq}"
-  sent: "&a测试私信已发送到 &f{qq}&a，去 QQ 上看看收到没有。"
-  send-failed: "&c测试私信发送失败：{detail}"
-  # /iusse at —— 在群里 @ 某玩家，用来验证 @ 链路
-  at-sent: "&a已在 QQ 群里 @ &f{qq}&a，去群里看看收到没有。"
-  at-failed: "&c群消息发送失败：{detail}"
-  at-default-message: "服务器测试消息，收到请忽略。"
-
-# ------------------------------------------------------------
 # 连接状态 / 仓库信息
 # ------------------------------------------------------------
 status:
@@ -246,8 +229,6 @@ command:
     - "&f/iusse priority <编号> <级别> &7- 调整反馈优先级（GitHub 标签）"
     - "&f/iusse stats &7- 反馈统计"
     - "&f/iusse test &7- 逐项自检各个渠道"
-    - "&f/iusse qq <玩家> [测试消息] &7- 查询玩家绑定的 QQ（可顺带发测试私信）"
-    - "&f/iusse at <玩家> [消息] &7- 在 QQ 群里 @ 该玩家（验证 @ 链路）"
     - "&f/iusse status &7- 查看已启用渠道状态"
     - "&f/iusse reload &7- 重载配置"
     - "&8&m----------------------------------------"

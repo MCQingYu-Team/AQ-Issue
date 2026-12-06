@@ -136,11 +136,9 @@ public class AqIssue {
         if (pluginConfig.isGitHubEnabled() && !pluginConfig.hasToken()) {
             getLogger().warning("GitHub 渠道已启用，但未填写 PAT（channels.github.token），该渠道会投递失败。");
         }
-        if (!pluginConfig.isGitHubEnabled() && !pluginConfig.isDiscordEnabled() && !pluginConfig.isOneBotEnabled()) {
+        if (!pluginConfig.isGitHubEnabled() && !pluginConfig.isDiscordEnabled() && !pluginConfig.isQqBotEnabled()) {
             getLogger().warning("未启用任何投递渠道，请在 config.yml 的 channels 段中至少开启一个。");
         }
-        Platform.QqLookupInfo qq = platform.qqLookupInfo();
-        getLogger().info("QQ 绑定查询：" + (qq == null ? "当前平台不支持（无 EasyBot）" : qq.detail));
     }
 
     /** 重新读取配置与语言文件（/iusse reload）。 */
